@@ -106,6 +106,9 @@ namespace NLog.Internal
         public ItemHolder Acquire()
         {
             StringBuilder? item = _fastPool;
+
+            // Use CompareExchange to avoid unconditional writes when another thread
+            // has already acquired the item, reducing unnecessary cpu-cache-coherence traffic.
             if (item is null || item != Interlocked.CompareExchange(ref _fastPool, null, item))
             {
                 int length = _slowPool.Length;
@@ -114,11 +117,9 @@ namespace NLog.Internal
                 for (int i = 0; i < length; i++)
                 {
                     item = _slowPool[index].Item;
-                    if (item != null)
+                    if (item != null && Interlocked.CompareExchange(ref _slowPool[index].Item, null, item) == item)
                     {
-                        item = Interlocked.Exchange(ref _slowPool[index].Item, null);
-                        if (item != null)
-                            return new ItemHolder(item, this, index);
+                        return new ItemHolder(item, this, index);
                     }
 
                     index += 2; // Will wrap around to visit all slots. 2 is coprime with prime pool capacity.
