@@ -33,8 +33,6 @@
 
 namespace NLog.Conditions
 {
-    using System.Text;
-    using NLog.Internal;
     using NLog.Layouts;
 
     /// <summary>
@@ -44,7 +42,6 @@ namespace NLog.Conditions
     internal sealed class ConditionLayoutExpression : ConditionExpression
     {
         private readonly SimpleLayout _simpleLayout;
-        private StringBuilder? _fastObjectPool;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="ConditionLayoutExpression" /> class.
@@ -52,7 +49,7 @@ namespace NLog.Conditions
         /// <param name="layout">The layout.</param>
         public ConditionLayoutExpression(SimpleLayout layout)
         {
-            _simpleLayout = layout;
+            _simpleLayout = layout ?? SimpleLayout.Default;
         }
 
         /// <summary>
@@ -75,20 +72,10 @@ namespace NLog.Conditions
         /// <returns>The output rendered from the layout.</returns>
         protected override object EvaluateNode(LogEventInfo context)
         {
-            if (_simpleLayout.IsSimpleStringText || !_simpleLayout.ThreadAgnostic)
+            if (_simpleLayout.IsSimpleStringText || !_simpleLayout.ThreadAgnostic || _simpleLayout.ThreadAgnosticImmutable)
                 return _simpleLayout.Render(context);
 
-            var stringBuilder = System.Threading.Interlocked.Exchange(ref _fastObjectPool, null) ?? new StringBuilder();
-            try
-            {
-                _simpleLayout.Render(context, stringBuilder);
-                return stringBuilder.ToString();
-            }
-            finally
-            {
-                stringBuilder.ClearBuilder();
-                System.Threading.Interlocked.Exchange(ref _fastObjectPool, stringBuilder);
-            }
+            return _simpleLayout.RenderAllocateBuilder(context);
         }
     }
 }
