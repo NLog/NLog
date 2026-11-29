@@ -72,10 +72,7 @@ namespace NLog.Conditions
         /// <returns>The output rendered from the layout.</returns>
         protected override object EvaluateNode(LogEventInfo context)
         {
-            if (_simpleLayout.IsSimpleStringText || !_simpleLayout.ThreadAgnostic || _simpleLayout.ThreadAgnosticImmutable)
-                return _simpleLayout.Render(context);
-
-            return _simpleLayout.RenderAllocateBuilder(context);
+            return _simpleLayout.Render(context);
         }
     }
 }
