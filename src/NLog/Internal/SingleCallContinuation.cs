@@ -35,7 +35,7 @@ namespace NLog.Internal
 {
     using System;
     using System.Threading;
-    using Common;
+    using NLog.Common;
 
     /// <summary>
     /// Implements a single-call guard around given continuation function.
@@ -63,7 +63,8 @@ namespace NLog.Internal
         {
             try
             {
-                var cont = Interlocked.Exchange(ref _asyncContinuation, null);
+                // Skip Interlocked.Exchange when already completed, to reduce unnecessary cpu-cache-coherence traffic
+                var cont = _asyncContinuation != null ? Interlocked.Exchange(ref _asyncContinuation, null) : null;
                 cont?.Invoke(exception);
             }
             catch (Exception ex)
