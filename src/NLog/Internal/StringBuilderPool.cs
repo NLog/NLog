@@ -78,16 +78,17 @@ namespace NLog.Internal
             if (maxBuilderCapacity < initialBuilderCapacity)
                 throw new ArgumentOutOfRangeException(nameof(maxBuilderCapacity));
 
+            _maxBuilderCapacity = maxBuilderCapacity;
+
+            // Pre-allocation of StringBuilders to ensure logging works in low-memory situations.
             _fastPool = new StringBuilder(10 * initialBuilderCapacity);
 
-            _maxBuilderCapacity = maxBuilderCapacity;
-            var primePoolCapacity = Environment.ProcessorCount > 8 ? 17 : 11;   // Must be prime to iterate with stride of 2
+            var primePoolCapacity = Environment.ProcessorCount > 8 ? 17 : 11;   // Must be odd value to iterate with stride of 2
             _slowPool = new SlowSlot[primePoolCapacity];
             for (int i = 0; i < _slowPool.Length; ++i)
             {
                 _slowPool[i].Item = new StringBuilder(initialBuilderCapacity);
             }
-            _maxBuilderCapacity = maxBuilderCapacity;
         }
 
         private int GetPreferredIndex()
@@ -122,7 +123,7 @@ namespace NLog.Internal
                         return new ItemHolder(item, this, index);
                     }
 
-                    index += 2; // Will wrap around to visit all slots. 2 is coprime with prime pool capacity.
+                    index += 2; // Will wrap around to visit all slots as length uses odd value
 
                     if (index >= length)
                         index -= length;
@@ -146,10 +147,12 @@ namespace NLog.Internal
                 int maxBuilderCapacity = poolIndex == -1 ? _maxBuilderCapacity * 10 : _maxBuilderCapacity;
                 if (stringBuilder.Length > maxBuilderCapacity)
                 {
-                    stringBuilder.Remove(0, stringBuilder.Length - 1);  // Attempt soft clear that skips re-allocation
+                    // Clear() on a StringBuilder with chained char-buffers will allocate new single char-buffer with the total capacity.
+                    // Removing all but one char makes the StringBuilder drop the chained char-buffers and avoids that allocation.
+                    stringBuilder.Remove(0, stringBuilder.Length - 1);
                     if (stringBuilder.Capacity > maxBuilderCapacity)
                     {
-                        stringBuilder.Capacity = _maxBuilderCapacity;
+                        stringBuilder.Capacity = _maxBuilderCapacity;   // Reset should stay below Large-Object-Heap (LOH) threshold
                     }
                 }
             }
