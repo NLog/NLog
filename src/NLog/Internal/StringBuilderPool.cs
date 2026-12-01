@@ -152,7 +152,7 @@ namespace NLog.Internal
                     stringBuilder.Remove(0, stringBuilder.Length - 1);
                     if (stringBuilder.Capacity > maxBuilderCapacity)
                     {
-                        stringBuilder.Capacity = _maxBuilderCapacity;   // Reset should stay out of Large-Object-Heap (LOH)
+                        stringBuilder.Capacity = _maxBuilderCapacity;   // Reset should stay below Large-Object-Heap (LOH) threshold
                     }
                 }
             }
