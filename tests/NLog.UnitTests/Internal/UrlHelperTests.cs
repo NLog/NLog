@@ -71,6 +71,7 @@ namespace NLog.UnitTests.Internal
         [InlineData(" €;✈ Ĕ  ßß ßß ", false, "%20%e2%82%ac%3b%e2%9c%88%20%c4%94%20%20%c3%9f%c3%9f%20%c3%9f%c3%9f%20")]
         [InlineData(".()*-_!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz", true, ".()*-_!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz")]
         [InlineData(".()*-_!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz", false, ".()*-_!ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz")]
+        [InlineData("a\U0001F600b\U0001D11E", true, "a%f0%9f%98%80b%f0%9d%84%9e")]
         [InlineData(@"http://foo:bar@host:123/path?query=key_value+map_value#fragment", true, @"http%3a%2f%2ffoo%3abar%40host%3a123%2fpath%3fquery%3dkey_value%2bmap_value%23fragment")]
         [InlineData(@"http://foo:bar@host:123/path?query=key_value+map_value#fragment", false, @"http%3a%2f%2ffoo%3abar%40host%3a123%2fpath%3fquery%3dkey_value%2bmap_value%23fragment")]
         public void EscapeDataEncodeTestRfc2396(string input, bool spaceAsPlus, string result)
@@ -91,6 +92,7 @@ namespace NLog.UnitTests.Internal
         [InlineData("ab cd", false, "ab%20cd")]
         [InlineData(" €;✈ Ĕ  ßß ßß ", true, "+%E2%82%AC;%E2%9C%88+%C4%94++%C3%9F%C3%9F+%C3%9F%C3%9F+")]
         [InlineData(" €;✈ Ĕ  ßß ßß ", false, "%20%E2%82%AC;%E2%9C%88%20%C4%94%20%20%C3%9F%C3%9F%20%C3%9F%C3%9F%20")]
+        [InlineData("a\U0001F600b\U0001D11E", true, "a%F0%9F%98%80b%F0%9D%84%9E")]
         [InlineData(@"http://foo:bar@host:123/path?query=key_value+map_value#fragment", true, @"http://foo:bar@host:123/path?query=key%5Fvalue+map%5Fvalue#fragment")]
         [InlineData(@"http://foo:bar@host:123/path?query=key_value+map_value#fragment", false, @"http://foo:bar@host:123/path?query=key%5Fvalue+map%5Fvalue#fragment")]
         public void EscapeDataEncodeTestRfc3986(string input, bool spaceAsPlus, string result)

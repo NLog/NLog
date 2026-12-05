@@ -108,14 +108,19 @@ namespace NLog.Internal
                 }
 
                 if (charArray is null)
-                    charArray = new char[1];
+                    charArray = new char[2];
                 charArray[0] = ch;
+                int charCount = 1;
+                if (char.IsHighSurrogate(ch) && i + 1 < source.Length && char.IsLowSurrogate(source[i + 1]))
+                {
+                    charArray[1] = source[++i];
+                    charCount = 2;
+                }
 
                 if (byteArray is null)
                     byteArray = new byte[8];
 
-
-                WriteWideChars(target, charArray, byteArray, hexChars);
+                WriteWideChars(target, charArray, charCount, byteArray, hexChars);
             }
         }
 
@@ -127,9 +132,9 @@ namespace NLog.Internal
         /// <summary>
         /// Convert the wide-char into utf8-bytes, and then escape
         /// </summary>
-        private static void WriteWideChars(StringBuilder target, char[] charArray, byte[] byteArray, char[] hexChars)
+        private static void WriteWideChars(StringBuilder target, char[] charArray, int charCount, byte[] byteArray, char[] hexChars)
         {
-            int byteCount = Encoding.UTF8.GetBytes(charArray, 0, 1, byteArray, 0);
+            int byteCount = Encoding.UTF8.GetBytes(charArray, 0, charCount, byteArray, 0);
             for (int j = 0; j < byteCount; ++j)
             {
                 byte byteCh = byteArray[j];
