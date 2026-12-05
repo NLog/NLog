@@ -83,18 +83,18 @@ namespace NLog.Internal
             // Pre-allocation of StringBuilders to ensure logging works in low-memory situations.
             _fastPool = new StringBuilder(10 * initialBuilderCapacity);
 
-            var primePoolCapacity = Environment.ProcessorCount > 8 ? 17 : 11;   // Must be odd value to iterate with stride of 2
-            _slowPool = new SlowSlot[primePoolCapacity];
+            var slowPoolCapacity = Environment.ProcessorCount > 4 ? 16 : 8;   // Must be power of two, since index is calculated with bitmask
+            _slowPool = new SlowSlot[slowPoolCapacity];
             for (int i = 0; i < _slowPool.Length; ++i)
             {
                 _slowPool[i].Item = new StringBuilder(initialBuilderCapacity);
             }
         }
 
-        private int GetPreferredIndex()
+        private static int GetCurrentManagedThreadId()
         {
 #if !NET35
-            return (int)((uint)Environment.CurrentManagedThreadId % (uint)_slowPool.Length);
+            return Environment.CurrentManagedThreadId;
 #else
             return 0;
 #endif
@@ -108,25 +108,19 @@ namespace NLog.Internal
         {
             StringBuilder? item = _fastPool;
 
-            // Use CompareExchange to avoid unconditional writes when another thread
-            // has already acquired the item, reducing unnecessary cpu-cache-coherence traffic.
+            // Benchmark shows CompareExchange gives better performance than Exchange when many threads
             if (item is null || item != Interlocked.CompareExchange(ref _fastPool, null, item))
             {
-                int length = _slowPool.Length;
-                int index = GetPreferredIndex();
+                int threadId = GetCurrentManagedThreadId();
 
-                for (int i = 0; i < length; i++)
+                for (int i = 0; i < _slowPool.Length; i++)
                 {
+                    var index = (threadId + i) & (_slowPool.Length - 1);
                     item = _slowPool[index].Item;
-                    if (item != null && Interlocked.CompareExchange(ref _slowPool[index].Item, null, item) == item)
+                    if (item != null && ReferenceEquals(Interlocked.CompareExchange(ref _slowPool[index].Item, null, item), item))
                     {
                         return new ItemHolder(item, this, index);
                     }
-
-                    index += 2; // Will wrap around to visit all slots as length uses odd value
-
-                    if (index >= length)
-                        index -= length;
                 }
 
                 // Pool exhausted.
