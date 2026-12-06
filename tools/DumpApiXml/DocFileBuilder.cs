@@ -313,7 +313,7 @@ namespace DumpApiXml
             var property2Category = new Dictionary<PropertyInfo, string>();
             var propertyOrderWithinCategory = new Dictionary<PropertyInfo, int>();
 
-            var propertyInfos = GetProperties(type).ToList();
+            var propertyInfos = type.GetProperties().Where(c => IncludeProperty(c)).OrderBy(p => p.Name);
             foreach (PropertyInfo propInfo in propertyInfos)
             {
                 if (!TryGetPropertyCategory(type, propInfo, out string category, out int order))
@@ -329,9 +329,6 @@ namespace DumpApiXml
                 property2Category[propInfo] = category;
                 propertyOrderWithinCategory[propInfo] = order;
             }
-
-            if (categories.Count == 0)
-                return;
 
             object configInstance = CreateConfigInstance(type);
 
@@ -600,12 +597,6 @@ namespace DumpApiXml
             return xml;
         }
 
-        private IEnumerable<PropertyInfo> GetProperties(Type type)
-        {
-            return type.GetProperties()
-                .Where(c => IncludeProperty(c)).OrderBy(p => p.Name);
-        }
-
         private static string GetSlug(string name, string kind)
         {
             switch (kind)
@@ -664,7 +655,7 @@ namespace DumpApiXml
         {
             foreach (Assembly assembly in assemblies)
             {
-                foreach (Type t in assembly.SafeGetTypes())
+                foreach (Type t in SafeGetTypes(assembly))
                 {
                     if (HasAttribute(t, attributeTypeName))
                     {
@@ -793,17 +784,11 @@ namespace DumpApiXml
             element = null;
             return false;
         }
-    }
 
-    public static class AssemblyExt
-    {
         /// <summary>
-        /// Gets all usable exported types from the given assembly.
+        /// Gets all usable exported types from the given assembly. Types which cannot be loaded are skipped.
         /// </summary>
-        /// <param name="assembly">Assembly to scan.</param>
-        /// <returns>Usable types from the given assembly.</returns>
-        /// <remarks>Types which cannot be loaded are skipped.</remarks>
-        public static Type[] SafeGetTypes(this Assembly assembly)
+        private static Type[] SafeGetTypes(Assembly assembly)
         {
             try
             {
@@ -811,16 +796,7 @@ namespace DumpApiXml
             }
             catch (ReflectionTypeLoadException typeLoadException)
             {
-                var loadedTypes = new List<Type>();
-                foreach (var t in typeLoadException.Types)
-                {
-                    if (t != null)
-                    {
-                        loadedTypes.Add(t);
-                    }
-                }
-
-                return loadedTypes.ToArray();
+                return typeLoadException.Types.Where(t => t != null).ToArray();
             }
         }
     }
