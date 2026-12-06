@@ -106,8 +106,29 @@ namespace MakeNLogXSD
 
                 typesGoHere.AddBeforeSelf(typeElement);
 
-                EmitEnumTypes(type);
-                EmitCollectionElementTypes(type);
+                foreach (var enumProperty in type.Descendants("property").Where(c => (string)c.Attribute("type") == "Enum"))
+                {
+                    string enumType = (string)enumProperty.Attribute(EnumTypeAttribute);
+                    if (typesEmitted.Add(enumType))
+                    {
+                        typesGoHere.AddBeforeSelf(GenerateEnumType(enumProperty));
+                    }
+                }
+
+                foreach (var elementType in type.Descendants("elementType"))
+                {
+                    string collectionElementType = (string)elementType.Attribute("name");
+                    if (typesEmitted.Add(collectionElementType))
+                    {
+                        typesGoHere.AddBeforeSelf(new XElement(xsd + "complexType",
+                            new XAttribute("name", collectionElementType),
+                            new XElement(xsd + "choice",
+                                new XAttribute(MinOccurs, "0"),
+                                new XAttribute(MaxOccurs, "unbounded"),
+                                GetPropertyElements(elementType)),
+                            GetAttributeElements(elementType)));
+                    }
+                }
 
                 if (baseType == "Filter")
                 {
@@ -146,37 +167,6 @@ namespace MakeNLogXSD
                     return null;
             }
         }
-
-        private void EmitEnumTypes(XElement type)
-        {
-            foreach (var enumProperty in type.Descendants("property").Where(c => (string)c.Attribute("type") == "Enum"))
-            {
-                string enumType = (string)enumProperty.Attribute(EnumTypeAttribute);
-                if (typesEmitted.Add(enumType))
-                {
-                    typesGoHere.AddBeforeSelf(GenerateEnumType(enumProperty));
-                }
-            }
-        }
-
-        private void EmitCollectionElementTypes(XElement type)
-        {
-            foreach (var elementType in type.Descendants("elementType"))
-            {
-                string collectionElementType = (string)elementType.Attribute("name");
-                if (typesEmitted.Add(collectionElementType))
-                {
-                    typesGoHere.AddBeforeSelf(new XElement(xsd + "complexType",
-                        new XAttribute("name", collectionElementType),
-                        new XElement(xsd + "choice",
-                            new XAttribute(MinOccurs, "0"),
-                            new XAttribute(MaxOccurs, "unbounded"),
-                            GetPropertyElements(elementType)),
-                        GetAttributeElements(elementType)));
-                }
-            }
-        }
-
 
         public void SaveResult(string outputFile)
         {
