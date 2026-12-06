@@ -35,39 +35,10 @@ using System;
 using System.IO;
 
 var builder = new DumpApiXml.DocFileBuilder();
+string outputFile = null;
 
 try
 {
-    var exitCode = ParseArguments(builder, args, out string outputFile);
-    if (exitCode.HasValue)
-    {
-        return exitCode.Value;
-    }
-
-    if (outputFile == null)
-    {
-        Usage();
-        return 1;
-    }
-
-    LoadAssembliesFromOutputDir(builder);
-
-    outputFile = Path.GetFullPath(outputFile);
-    Console.WriteLine("Generating '{0}'...", outputFile);
-    Directory.CreateDirectory(Path.GetDirectoryName(outputFile));
-    builder.Build(outputFile);
-    return 0;
-}
-catch (Exception ex)
-{
-    Console.WriteLine("ERROR: {0}", ex.ToString());
-    return 1;
-}
-
-static int? ParseArguments(DumpApiXml.DocFileBuilder builder, string[] args, out string outputFile)
-{
-    outputFile = null;
-
     int argIndex = 0;
     while (argIndex < args.Length)
     {
@@ -101,7 +72,24 @@ static int? ParseArguments(DumpApiXml.DocFileBuilder builder, string[] args, out
         }
     }
 
-    return null;
+    if (outputFile == null)
+    {
+        Usage();
+        return 1;
+    }
+
+    LoadAssembliesFromOutputDir(builder);
+
+    outputFile = Path.GetFullPath(outputFile);
+    Console.WriteLine("Generating '{0}'...", outputFile);
+    Directory.CreateDirectory(Path.GetDirectoryName(outputFile));
+    builder.Build(outputFile);
+    return 0;
+}
+catch (Exception ex)
+{
+    Console.WriteLine("ERROR: {0}", ex.ToString());
+    return 1;
 }
 
 static void LoadAssemblyArgument(DumpApiXml.DocFileBuilder builder, string assembly)
