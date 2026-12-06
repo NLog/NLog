@@ -102,7 +102,22 @@ namespace NLog.LayoutRenderers.Wrappers
 
         private static bool IsSafeSurrogatePair(char highSurrogate, char lowSurrogate)
         {
+#if NETSTANDARD2_1_OR_GREATER || NET
+            switch (System.Globalization.CharUnicodeInfo.GetUnicodeCategory(char.ConvertToUtf32(highSurrogate, lowSurrogate)))
+            {
+                case System.Globalization.UnicodeCategory.UppercaseLetter:
+                case System.Globalization.UnicodeCategory.LowercaseLetter:
+                case System.Globalization.UnicodeCategory.TitlecaseLetter:
+                case System.Globalization.UnicodeCategory.ModifierLetter:
+                case System.Globalization.UnicodeCategory.OtherLetter:
+                case System.Globalization.UnicodeCategory.DecimalDigitNumber:
+                    return true;
+                default:
+                    return false;
+            }
+#else
             return char.IsLetterOrDigit(new string(new[] { highSurrogate, lowSurrogate }), 0);
+#endif
         }
     }
 }
