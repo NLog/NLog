@@ -39,18 +39,16 @@ string outputFile = null;
 
 try
 {
-    int argIndex = 0;
-    while (argIndex < args.Length)
+    for (int i = 0; i < args.Length; ++i)
     {
-        string arg = args[argIndex++];
-        switch (arg)
+        switch (args[i])
         {
             case "-comments":
-                builder.LoadComments(args[argIndex++]);
+                builder.LoadComments(args[++i]);
                 break;
 
             case "-assembly":
-                LoadAssemblyArgument(builder, args[argIndex++]);
+                LoadAssemblyArgument(builder, args[++i]);
                 break;
 
             case "-nc":
@@ -58,7 +56,7 @@ try
                 break;
 
             case "-output":
-                outputFile = args[argIndex++];
+                outputFile = args[++i];
                 break;
 
             case "-?":
@@ -66,7 +64,7 @@ try
                 return 0;
 
             default:
-                Console.WriteLine("Unknown option '{0}'", arg);
+                Console.WriteLine("Unknown option '{0}'", args[i]);
                 Usage();
                 return 1;
         }

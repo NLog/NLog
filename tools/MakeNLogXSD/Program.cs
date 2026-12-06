@@ -40,10 +40,9 @@ try
     string outputFile = "NLog.xsd";
     string targetNamespace = "http://www.nlog-project.org/schemas/NLog.xsd";
 
-    int argIndex = 0;
-    while (argIndex < args.Length)
+    for (int i = 0; i < args.Length; ++i)
     {
-        string arg = args[argIndex++];
+        string arg = args[i];
         string argName;
         if (arg.StartsWith('/') || arg.StartsWith('-'))
         {
@@ -57,15 +56,15 @@ try
         switch (argName)
         {
             case "API":
-                apiFiles.Add(args[argIndex++]);
+                apiFiles.Add(args[++i]);
                 break;
 
             case "OUT":
-                outputFile = args[argIndex++];
+                outputFile = args[++i];
                 break;
 
             case "XMLNS":
-                targetNamespace = args[argIndex++];
+                targetNamespace = args[++i];
                 break;
 
             default:
