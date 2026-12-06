@@ -47,7 +47,7 @@ try
         string argName;
         if (arg.StartsWith('/') || arg.StartsWith('-'))
         {
-            argName = arg.Substring(1).ToLowerInvariant();
+            argName = arg.Substring(1).ToUpperInvariant();
         }
         else
         {
@@ -56,15 +56,15 @@ try
 
         switch (argName)
         {
-            case "api":
+            case "API":
                 apiFiles.Add(args[argIndex++]);
                 break;
 
-            case "out":
+            case "OUT":
                 outputFile = args[argIndex++];
                 break;
 
-            case "xmlns":
+            case "XMLNS":
                 targetNamespace = args[argIndex++];
                 break;
 
