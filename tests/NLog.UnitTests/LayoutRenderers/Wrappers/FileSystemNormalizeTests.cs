@@ -76,5 +76,23 @@ namespace NLog.UnitTests.LayoutRenderers.Wrappers
             ScopeContext.PushProperty("foo", ":\\/$@#$%^");
             Assert.Equal("_________", l.Render(LogEventInfo.CreateNullEvent()));
         }
+
+        [Fact]
+        public void FSNormalizeSurrogatePairTest()
+        {
+            SimpleLayout l = "${filesystem-normalize:${scopeproperty:foo}}";
+
+            // letters and digits outside the BMP are kept
+            ScopeContext.PushProperty("foo", "\U00020BB7\u91CE\u5BB6 \U0001D7D9.log");
+            Assert.Equal("\U00020BB7\u91CE\u5BB6 \U0001D7D9.log", l.Render(LogEventInfo.CreateNullEvent()));
+
+            // other characters outside the BMP are replaced with _ for each char
+            ScopeContext.PushProperty("foo", "a\U0001F600b");
+            Assert.Equal("a__b", l.Render(LogEventInfo.CreateNullEvent()));
+
+            // lone surrogates are replaced with _
+            ScopeContext.PushProperty("foo", "a\uD842b\uDFB7");
+            Assert.Equal("a_b_", l.Render(LogEventInfo.CreateNullEvent()));
+        }
     }
 }
