@@ -251,34 +251,30 @@ namespace NLog.Targets
 
         private KeyValuePair<int, int> GenerateMatch(string needle, int startIndex)
         {
-            var needleLength = needle.Length;
-            if (WholeWords)
+            if (!WholeWords)
+                return new KeyValuePair<int, int>(startIndex, needle.Length);
+
+            // Only highlight the word, and nothing else
+            int wordStart = 0;
+            for (; wordStart < needle.Length; ++wordStart)
             {
-                // Only highlight the word, and nothing else
-                for (int i = 0; i < needle.Length; ++i)
-                {
-                    var chr = needle[i];
-                    if (char.IsLetterOrDigit(chr))
-                        break;
+                if (char.IsLetterOrDigit(needle, wordStart))
+                    break;
 
-                    --needleLength;
-                    ++startIndex;
-                }
-
-                if (needleLength <= 0)
-                    return new KeyValuePair<int, int>(startIndex - needle.Length, needle.Length);
-
-                for (int i = needle.Length - 1; i >= 0; --i)
-                {
-                    var chr = needle[i];
-                    if (char.IsLetterOrDigit(chr))
-                        break;
-
-                    --needleLength;
-                }
+                if (char.IsHighSurrogate(needle[wordStart]) && wordStart + 1 < needle.Length && char.IsLowSurrogate(needle[wordStart + 1]))
+                    ++wordStart;
             }
 
-            return new KeyValuePair<int, int>(startIndex, needleLength);
+            if (wordStart >= needle.Length)
+                return new KeyValuePair<int, int>(startIndex, needle.Length);
+
+            int wordEnd = needle.Length;
+            for (int charStart = StringHelpers.GetPreviousCharIndex(needle, wordEnd); charStart > wordStart && !char.IsLetterOrDigit(needle, charStart); charStart = StringHelpers.GetPreviousCharIndex(needle, wordEnd))
+            {
+                wordEnd = charStart;
+            }
+
+            return new KeyValuePair<int, int>(startIndex + wordStart, wordEnd - wordStart);
         }
 
         private IEnumerable<KeyValuePair<int, int>> YieldWordsForHighlighting(string needle, string haystack, int firstIndex, int nextIndex)
@@ -305,12 +301,23 @@ namespace NLog.Targets
                 if (index < 0 || !WholeWords)
                     return index;
 
-                if (StringHelpers.IsWholeWord(haystack, needle, index) || ((index == 0 || !char.IsLetterOrDigit(needle[0])) && !char.IsLetterOrDigit(needle[needle.Length - 1])))
+                if (HasWordBoundaries(needle, haystack, index))
                     return index;
 
                 index += needle.Length;
             }
             return index;
+        }
+
+        private static bool HasWordBoundaries(string needle, string haystack, int index)
+        {
+            // Boundary is only required when the edge of the needle is a letter or digit
+            var endIndex = index + needle.Length;
+
+            var hasValidStart = index == 0 || !char.IsLetterOrDigit(needle, 0) || !char.IsLetterOrDigit(haystack, StringHelpers.GetPreviousCharIndex(haystack, index));
+            var hasValidEnd = endIndex == haystack.Length || !char.IsLetterOrDigit(needle, StringHelpers.GetPreviousCharIndex(needle, needle.Length)) || !char.IsLetterOrDigit(haystack, endIndex);
+
+            return hasValidStart && hasValidEnd;
         }
 
         /// <summary>
