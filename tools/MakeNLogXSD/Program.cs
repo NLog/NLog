@@ -43,17 +43,12 @@ try
     for (int i = 0; i < args.Length; ++i)
     {
         string arg = args[i];
-        string argName;
         if (arg.StartsWith('/') || arg.StartsWith('-'))
         {
-            argName = arg.Substring(1).ToUpperInvariant();
-        }
-        else
-        {
-            argName = "?";
+            arg = arg.Substring(1).ToUpperInvariant();
         }
 
-        switch (argName)
+        switch (arg)
         {
             case "API":
                 apiFiles.Add(args[++i]);
@@ -68,6 +63,7 @@ try
                 break;
 
             default:
+                Console.WriteLine("Unknown option '{0}'", arg);
                 Usage();
                 return 1;
         }
