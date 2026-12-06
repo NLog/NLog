@@ -274,9 +274,12 @@ namespace NLog.Targets.FileArchiveHandlers
                 return 0;
 
             int fileWildcardEndIndex = archiveWildCardFileName.Length - fileWildcardStartIndex;
-            if (fileWildcardStartIndex > 0 && !char.IsLetterOrDigit(archiveWildCardFileName[fileWildcardStartIndex - 1]))
+            if (fileWildcardStartIndex > 0)
             {
-                archiveWildCardFileName = archiveWildCardFileName.Substring(0, fileWildcardStartIndex - 1) + archiveWildCardFileName.Substring(fileWildcardStartIndex);
+                // Ignore the separator before the sequence-number (but never split a surrogate pair)
+                var separator = archiveWildCardFileName[fileWildcardStartIndex - 1];
+                if (!char.IsLetterOrDigit(separator) && !char.IsSurrogate(separator))
+                    archiveWildCardFileName = archiveWildCardFileName.Remove(fileWildcardStartIndex - 1, 1);
             }
 
             var archiveFiles = directoryInfo.GetFiles(archiveWildCardFileName);

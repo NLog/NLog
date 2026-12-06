@@ -317,7 +317,7 @@ namespace NLog.Targets.FileArchiveHandlers
                 {
                     for (int i = fileWildcardStartIndex; i <= archiveFileName.Length - fileWildcardEndIndex; ++i)
                     {
-                        if (char.IsLetter(archiveFileName[i]))
+                        if (char.IsLetter(archiveFileName[i]) || char.IsSurrogate(archiveFileName[i]))
                             return true;
                     }
                 }
