@@ -55,25 +55,21 @@ Keep in mind that multiple versions of .NET are supported. Some methods are not 
 
 Contributing
 ----
-As the current NLog team is a small team, we cannot fix every bug or implement every feature on our own. So contributions are really appreciated!
+As the NLog team is small, we cannot fix every bug or implement every feature on our own. Contributions are therefore very much appreciated!
 
-If you like to start with a small task, then
-[up-for-grabs](https://github.com/NLog/NLog/issues?utf8=%E2%9C%93&q=is%3Aopen+is%3Aissue+label%3Aup-for-grabs)  are nice to start with.
+If you like to start with a small task, then have a look at [up-for-grabs](https://github.com/NLog/NLog/issues?utf8=%E2%9C%93&q=is%3Aopen+is%3Aissue+label%3Aup-for-grabs).
 
-Please note, we have a `main` and `nlog5` branch
+The `main` branch is the primary development branch, and all contributions should target `main`.
 
-- `nlog5` is for pure bug fixes and targets NLog 5.x
-- `main` targets NLog 6
+**Getting started:**
 
+1. Fork the NLog repository.
+2. Create a new branch from the `main` branch.
+3. Check out the code using Git or [GitHub Desktop](https://desktop.github.com/).
+4. Implement your changes, including unit tests where appropriate.
+5. Push your commits and create a Pull Request (PR) against NLog's `main` branch.
 
-A good way to get started (flow)
-
-1. Fork the NLog repos.
-2. Create a new branch in you current repos from the 'main' branch. (critical bugfixes from 'nlog5')
-3. 'Check out' the code with Git or [GitHub Desktop](https://desktop.github.com/)
-4. Push commits and create a Pull Request (PR) to NLog
-
-Please note: bugfixes should target the **nlog5** branch, others the **main** branch (NLog 6)
+Only critical bug fixes for NLog v5 should target the `nlog5` branch.
 
 Update your fork
 ----
@@ -96,7 +92,6 @@ git push -f
 if `rebase` won't work well, use `git merge upstream/main` as alternative.
 
 It's also possible to send a PR in the opposite direction, but that's not preferred as it will pollute the commit log.
-
 
 How to build
 ----
