@@ -106,18 +106,27 @@ static int? ParseArguments(DumpApiXml.DocFileBuilder builder, string[] args, out
 
 static void LoadAssemblyArgument(DumpApiXml.DocFileBuilder builder, string assembly)
 {
-    if (!File.Exists(assembly))
+    if (File.Exists(assembly))
+    {
+        LoadAssemblyWithComments(builder, assembly);
+    }
+    else
     {
         Console.WriteLine("Assembly not found - {0}", Path.GetFullPath(assembly));
-        return;
     }
+}
 
+static bool LoadAssemblyWithComments(DumpApiXml.DocFileBuilder builder, string assembly)
+{
     builder.LoadAssembly(assembly);
     string docpath = Path.ChangeExtension(assembly, ".xml");
-    if (File.Exists(docpath))
+    if (!File.Exists(docpath))
     {
-        builder.LoadComments(docpath);
+        return false;
     }
+
+    builder.LoadComments(docpath);
+    return true;
 }
 
 static void LoadAssembliesFromOutputDir(DumpApiXml.DocFileBuilder builder)
@@ -136,29 +145,15 @@ static void LoadAssembliesFromOutputDir(DumpApiXml.DocFileBuilder builder)
         if (assembly.EndsWith("NLog.dll", StringComparison.OrdinalIgnoreCase))
             continue;
 
-        TryLoadAssemblyWithComments(builder, assembly);
-    }
-}
-
-static void TryLoadAssemblyWithComments(DumpApiXml.DocFileBuilder builder, string assembly)
-{
-    try
-    {
-        builder.LoadAssembly(assembly);
-        string docpath = Path.ChangeExtension(assembly, ".xml");
-        if (File.Exists(docpath))
+        try
         {
-            builder.LoadComments(docpath);
-            Console.WriteLine("Loaded assembly with XML-docs: {0}", Path.GetFileName(assembly));
+            bool hasDocs = LoadAssemblyWithComments(builder, assembly);
+            Console.WriteLine("Loaded assembly {0} XML-docs: {1}", hasDocs ? "with" : "without", Path.GetFileName(assembly));
         }
-        else
+        catch (Exception ex)
         {
-            Console.WriteLine("Loaded assembly without XML-docs: {0}", Path.GetFileName(assembly));
+            Console.WriteLine("Failed loading assembly {0} - {1}", Path.GetFullPath(assembly), ex);
         }
-    }
-    catch (Exception ex)
-    {
-        Console.WriteLine("Failed loading assembly {0} - {1}", Path.GetFullPath(assembly), ex);
     }
 }
 

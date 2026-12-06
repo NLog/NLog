@@ -177,7 +177,6 @@ namespace DumpApiXml
 
         private static bool IsCollection(PropertyInfo prop, out Type elementType, out string elementName)
         {
-
             if (TryGetFirstTwoArgumentForAttribute(prop, "NLog.Config.ArrayParameterAttribute", out object v1, out object v2))
             {
                 elementType = (Type)v1;
@@ -190,21 +189,6 @@ namespace DumpApiXml
                 elementType = null;
                 return false;
             }
-        }
-
-        private static bool TryGetFirstArgumentForAttribute(Type type, string attributeTypeName, out object value)
-        {
-            foreach (CustomAttributeData cad in CustomAttributeData.GetCustomAttributes(type))
-            {
-                if (cad.Constructor.DeclaringType.FullName == attributeTypeName)
-                {
-                    value = cad.ConstructorArguments[0].Value;
-                    return true;
-                }
-            }
-
-            value = null;
-            return false;
         }
 
         private static bool TryGetFirstTwoArgumentForAttribute(PropertyInfo propInfo, string attributeTypeName, out object value1, out object value2)
@@ -225,10 +209,13 @@ namespace DumpApiXml
 
         private static bool TryGetTypeNameFromNameAttribute(Type type, string attributeTypeName, out string name)
         {
-            if (TryGetFirstArgumentForAttribute(type, attributeTypeName, out object val))
+            foreach (CustomAttributeData cad in CustomAttributeData.GetCustomAttributes(type))
             {
-                name = (string)val;
-                return true;
+                if (cad.Constructor.DeclaringType.FullName == attributeTypeName)
+                {
+                    name = (string)cad.ConstructorArguments[0].Value;
+                    return true;
+                }
             }
 
             name = null;
@@ -590,7 +577,7 @@ namespace DumpApiXml
             }
         }
 
-        private void FixupElement(XmlElement element)
+        private static void FixupElement(XmlElement element)
         {
             var summary = (XmlElement)element.SelectSingleNode("summary");
             summary?.InnerXml = FixupSummaryXml(summary.InnerXml);
@@ -602,7 +589,7 @@ namespace DumpApiXml
             }
         }
 
-        private string FixupSummaryXml(string xml)
+        private static string FixupSummaryXml(string xml)
         {
             xml = xml.Trim();
             xml = ReplaceAndCapitalize(xml, "Gets or sets a value indicating ", "Indicates ");
@@ -727,7 +714,7 @@ namespace DumpApiXml
             return false;
         }
 
-        private bool IncludeProperty(PropertyInfo pi)
+        private static bool IncludeProperty(PropertyInfo pi)
         {
             if (pi.CanRead && pi.CanWrite && pi.GetSetMethod()?.IsPublic == true)
             {
@@ -782,7 +769,7 @@ namespace DumpApiXml
             return s.Substring(0, 1).ToLowerInvariant() + s.Substring(1);
         }
 
-        private string ReplaceAndCapitalize(string xml, string pattern, string replacement)
+        private static string ReplaceAndCapitalize(string xml, string pattern, string replacement)
         {
             if (xml.StartsWith(pattern))
             {

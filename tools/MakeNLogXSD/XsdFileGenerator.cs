@@ -47,6 +47,17 @@ namespace MakeNLogXSD
         private const string MaxOccurs = "maxOccurs";
         private const string EnumTypeAttribute = "enumType";
 
+        private static readonly string[] commaSeparatedTypePrefixes =
+        [
+            "System.Collections.Generic.ISet",
+            "System.Collections.Generic.HashSet",
+            "System.Collections.Generic.IList",
+            "System.Collections.Generic.List",
+            "System.Collections.Generic.IEnumerable",
+            "System.Diagnostics.ActivitySpanId",
+            "System.Diagnostics.ActivityTraceId",
+        ];
+
         private static readonly XNamespace xsd = "http://www.w3.org/2001/XMLSchema";
 
         private readonly HashSet<string> typesEmitted;
@@ -412,7 +423,7 @@ namespace MakeNLogXSD
                     return "xs:string";
 
                 default:
-                    if (IsCommaSeparatedType(apiTypeName))
+                    if (commaSeparatedTypePrefixes.Any(prefix => apiTypeName.StartsWith(prefix)))
                     {
                         //comma separated string
                         return "xs:string";
@@ -426,22 +437,6 @@ namespace MakeNLogXSD
 
                     throw new NotSupportedException("Unknown API type '" + apiTypeName + "'.");
             }
-        }
-
-        private static readonly string[] commaSeparatedTypePrefixes =
-        [
-            "System.Collections.Generic.ISet",
-            "System.Collections.Generic.HashSet",
-            "System.Collections.Generic.IList",
-            "System.Collections.Generic.List",
-            "System.Collections.Generic.IEnumerable",
-            "System.Diagnostics.ActivitySpanId",
-            "System.Diagnostics.ActivityTraceId",
-        ];
-
-        private static bool IsCommaSeparatedType(string apiTypeName)
-        {
-            return commaSeparatedTypePrefixes.Any(prefix => apiTypeName.StartsWith(prefix));
         }
 
         private static string GetLayoutType(bool attribute)
