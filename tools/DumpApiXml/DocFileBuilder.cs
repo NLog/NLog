@@ -423,6 +423,13 @@ namespace DumpApiXml
             writer.WriteEndElement();
         }
 
+        private static void WriteDoc(XmlWriter writer, XmlElement memberDoc)
+        {
+            writer.WriteStartElement("doc");
+            memberDoc.WriteContentTo(writer);
+            writer.WriteEndElement();
+        }
+
         private void WritePropertyType(XmlWriter writer, Type type, PropertyInfo propInfo)
         {
             if (propInfo.Name == "Encoding")
@@ -479,13 +486,6 @@ namespace DumpApiXml
 
                 writer.WriteEndElement();
             }
-        }
-
-        private static void WriteDoc(XmlWriter writer, XmlElement memberDoc)
-        {
-            writer.WriteStartElement("doc");
-            memberDoc.WriteContentTo(writer);
-            writer.WriteEndElement();
         }
 
         private static bool TryGetPropertyDefaultValue(object configInstance, PropertyInfo propInfo, out string defaultValue)
