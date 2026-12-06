@@ -43,6 +43,7 @@ namespace MakeNLogXSD
     public class XsdFileGenerator
     {
         private const string LayoutTypeName = "Layout";
+        private const string XsString = "xs:string";
         private const string MinOccurs = "minOccurs";
         private const string MaxOccurs = "maxOccurs";
         private const string EnumTypeAttribute = "enumType";
@@ -283,7 +284,7 @@ namespace MakeNLogXSD
             return new XElement(xsd + "simpleType",
                 new XAttribute("name", (string)enumProperty.Attribute(EnumTypeAttribute)),
                 new XElement(xsd + "restriction",
-                    new XAttribute("base", "xs:string"),
+                    new XAttribute("base", XsString),
                     enumerationValues));
         }
 
@@ -380,7 +381,7 @@ namespace MakeNLogXSD
                     return "LineEndingMode";
 
                 case "String":
-                    return "xs:string";
+                    return XsString;
 
                 case "Integer":
                     return "xs:integer";
@@ -395,28 +396,28 @@ namespace MakeNLogXSD
                     return "xs:boolean";
 
                 case "Encoding":
-                    return "xs:string";
+                    return XsString;
 
                 case "Culture":
-                    return "xs:string";
+                    return XsString;
 
                 case "Char":
-                    return "xs:string";
+                    return XsString;
 
                 case "System.Type":
-                    return "xs:string";
+                    return XsString;
 
                 case "System.Uri":
                     return "xs:anyURI";
 
                 case "System.TimeSpan":
-                    return "xs:string";
+                    return XsString;
 
                 default:
                     if (commaSeparatedTypePrefixes.Any(prefix => apiTypeName.StartsWith(prefix)))
                     {
                         //comma separated string
-                        return "xs:string";
+                        return XsString;
                     }
 
                     if (apiTypeName.StartsWith("NLog.Layouts.Layout`1"))
