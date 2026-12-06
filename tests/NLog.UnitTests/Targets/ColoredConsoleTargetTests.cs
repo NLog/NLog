@@ -177,6 +177,55 @@ namespace NLog.UnitTests.Targets
         }
 
         [Fact]
+        public void WordHighlightingTextWholeWordsRejectsAfterSupplementaryLetter()
+        {
+            var target = new ColoredConsoleTarget { Layout = "${logger} ${message}" };
+            target.WordHighlightingRules.Add(
+                new ConsoleWordHighlightingRule
+                {
+                    ForegroundColor = ConsoleOutputColor.Red,
+                    Text = "Info",
+                    WholeWords = true,
+                });
+
+            // U+10400 (Deseret capital letter) is a letter encoded as a surrogate pair
+            AssertOutput(target, "\U00010400Info Info",
+                new string[] { "\U00010400Info ", "Info" });
+        }
+
+        [Fact]
+        public void WordHighlightingTextWholeWordsKeepsFullSupplementaryLetter()
+        {
+            var target = new ColoredConsoleTarget { Layout = "${logger} ${message}" };
+            target.WordHighlightingRules.Add(
+                new ConsoleWordHighlightingRule
+                {
+                    ForegroundColor = ConsoleOutputColor.Red,
+                    Text = "\U00010400!",
+                    WholeWords = true,
+                });
+
+            AssertOutput(target, "x \U00010400! y",
+                new string[] { "x ", "\U00010400", "! y" });
+        }
+
+        [Fact]
+        public void WordHighlightingTextWholeWordsTrimsCompleteEmojiPairs()
+        {
+            var target = new ColoredConsoleTarget { Layout = "${logger} ${message}" };
+            target.WordHighlightingRules.Add(
+                new ConsoleWordHighlightingRule
+                {
+                    ForegroundColor = ConsoleOutputColor.Red,
+                    Text = "\U0001F600Info\U0001F600",
+                    WholeWords = true,
+                });
+
+            AssertOutput(target, "x\U0001F600Info\U0001F600y",
+                new string[] { "x\U0001F600", "Info", "\U0001F600y" });
+        }
+
+        [Fact]
         public void ColoredConsoleAnsi_OverlappingWordHighlight_VerificationTest()
         {
             var target = new ColoredConsoleTarget { Layout = "${logger} ${message}", EnableAnsiOutput = true };
