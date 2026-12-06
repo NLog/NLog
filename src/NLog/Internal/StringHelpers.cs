@@ -145,7 +145,23 @@ namespace NLog.Internal
 
         public static bool IsWholeWord(string str, string token, int index)
         {
-            return (index + token.Length == str.Length || !char.IsLetterOrDigit(str[index + token.Length]) && (index == 0 || !char.IsLetterOrDigit(str[index - 1])));
+            var endIndex = index + token.Length;
+
+            var hasValidStart = index == 0 || !char.IsLetterOrDigit(str, GetPreviousCharIndex(str, index));
+            var hasValidEnd = endIndex == str.Length || !char.IsLetterOrDigit(str, endIndex);
+
+            return hasValidStart && hasValidEnd;
+        }
+
+        /// <summary>
+        /// Gets the start index of the previous character (or surrogate pair) right before <paramref name="endIndex"/>.
+        /// </summary>
+        public static int GetPreviousCharIndex(string str, int endIndex)
+        {
+            var index = endIndex - 1;
+            return index > 0 && char.IsLowSurrogate(str[index]) && char.IsHighSurrogate(str[index - 1])
+                ? index - 1
+                : index;
         }
 
         /// <summary>Concatenates all the elements of a string array, using the specified separator between each element. </summary>

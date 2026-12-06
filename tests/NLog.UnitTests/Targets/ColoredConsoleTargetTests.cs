@@ -161,6 +161,22 @@ namespace NLog.UnitTests.Targets
         }
 
         [Fact]
+        public void WordHighlightingTextWholeWordsNonWordNeedleEdge()
+        {
+            var target = new ColoredConsoleTarget { Layout = "${logger} ${message}" };
+            target.WordHighlightingRules.Add(
+                new ConsoleWordHighlightingRule
+                {
+                    ForegroundColor = ConsoleOutputColor.Red,
+                    Text = "|Info",
+                    WholeWords = true,
+                });
+
+            AssertOutput(target, "x|Info bat |Info|",
+                new string[] { "x|", "Info", " bat |", "Info", "|" });
+        }
+
+        [Fact]
         public void ColoredConsoleAnsi_OverlappingWordHighlight_VerificationTest()
         {
             var target = new ColoredConsoleTarget { Layout = "${logger} ${message}", EnableAnsiOutput = true };
