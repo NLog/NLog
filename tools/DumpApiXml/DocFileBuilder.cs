@@ -757,7 +757,7 @@ namespace DumpApiXml
                 return "db" + s.Substring(2);
             }
 
-            return s.Substring(0, 1).ToLowerInvariant() + s.Substring(1);
+            return char.ToLowerInvariant(s[0]) + s.Substring(1);
         }
 
         private static string ReplaceAndCapitalize(string xml, string pattern, string replacement)
