@@ -42,6 +42,22 @@ namespace MakeNLogXSD
 
     public class XsdFileGenerator
     {
+        private const string LayoutTypeName = "Layout";
+        private const string MinOccurs = "minOccurs";
+        private const string MaxOccurs = "maxOccurs";
+        private const string EnumTypeAttribute = "enumType";
+
+        private static readonly string[] commaSeparatedTypePrefixes =
+        [
+            "System.Collections.Generic.ISet",
+            "System.Collections.Generic.HashSet",
+            "System.Collections.Generic.IList",
+            "System.Collections.Generic.List",
+            "System.Collections.Generic.IEnumerable",
+            "System.Diagnostics.ActivitySpanId",
+            "System.Diagnostics.ActivityTraceId",
+        ];
+
         private static readonly XNamespace xsd = "http://www.w3.org/2001/XMLSchema";
 
         private readonly HashSet<string> typesEmitted;
@@ -70,33 +86,7 @@ namespace MakeNLogXSD
             {
                 string typeName = (string)type.Attribute("name");
 
-                string baseType = null;
-                switch ((string)type.Attribute("kind"))
-                {
-                    case "target":
-                        baseType = "Target";
-                        if ((string)type.Attribute("iswrapper") == "1")
-                        {
-                            baseType = "WrapperTargetBase";
-                        }
-                        if ((string)type.Attribute("iscompound") == "1")
-                        {
-                            baseType = "CompoundTargetBase";
-                        }
-                        break;
-
-                    case "filter":
-                        baseType = "Filter";
-                        break;
-
-                    case "layout":
-                        baseType = "Layout";
-                        break;
-
-                    case "time-source":
-                        baseType = "TimeSource";
-                        break;
-                }
+                string baseType = GetBaseType(type);
 
                 if (baseType == null)
                 {
@@ -109,8 +99,8 @@ namespace MakeNLogXSD
                         new XElement(xsd + "extension",
                             new XAttribute("base", baseType),
                             new XElement(xsd + "choice",
-                                new XAttribute("minOccurs", "0"),
-                                new XAttribute("maxOccurs", "unbounded"),
+                                new XAttribute(MinOccurs, "0"),
+                                new XAttribute(MaxOccurs, "unbounded"),
                                 GetPropertyElements(type)),
                             GetAttributeElements(type))));
 
@@ -118,10 +108,9 @@ namespace MakeNLogXSD
 
                 foreach (var enumProperty in type.Descendants("property").Where(c => (string)c.Attribute("type") == "Enum"))
                 {
-                    string enumType = (string)enumProperty.Attribute("enumType");
-                    if (!typesEmitted.Contains(enumType))
+                    string enumType = (string)enumProperty.Attribute(EnumTypeAttribute);
+                    if (typesEmitted.Add(enumType))
                     {
-                        typesEmitted.Add(enumType);
                         typesGoHere.AddBeforeSelf(GenerateEnumType(enumProperty));
                     }
                 }
@@ -129,15 +118,13 @@ namespace MakeNLogXSD
                 foreach (var elementType in type.Descendants("elementType"))
                 {
                     string collectionElementType = (string)elementType.Attribute("name");
-                    if (!typesEmitted.Contains(collectionElementType))
+                    if (typesEmitted.Add(collectionElementType))
                     {
-                        typesEmitted.Add(collectionElementType);
-
                         typesGoHere.AddBeforeSelf(new XElement(xsd + "complexType",
                             new XAttribute("name", collectionElementType),
                             new XElement(xsd + "choice",
-                                new XAttribute("minOccurs", "0"),
-                                new XAttribute("maxOccurs", "unbounded"),
+                                new XAttribute(MinOccurs, "0"),
+                                new XAttribute(MaxOccurs, "unbounded"),
                                 GetPropertyElements(elementType)),
                             GetAttributeElements(elementType)));
                     }
@@ -152,6 +139,34 @@ namespace MakeNLogXSD
             }
         }
 
+        private static string GetBaseType(XElement type)
+        {
+            switch ((string)type.Attribute("kind"))
+            {
+                case "target":
+                    if ((string)type.Attribute("iscompound") == "1")
+                    {
+                        return "CompoundTargetBase";
+                    }
+                    if ((string)type.Attribute("iswrapper") == "1")
+                    {
+                        return "WrapperTargetBase";
+                    }
+                    return "Target";
+
+                case "filter":
+                    return "Filter";
+
+                case "layout":
+                    return LayoutTypeName;
+
+                case "time-source":
+                    return "TimeSource";
+
+                default:
+                    return null;
+            }
+        }
 
         public void SaveResult(string outputFile)
         {
@@ -198,7 +213,7 @@ namespace MakeNLogXSD
 
             if (propertyType == "Enum")
             {
-                string enumType = (string)propertyElement.Attribute("enumType");
+                string enumType = (string)propertyElement.Attribute(EnumTypeAttribute);
 
                 result.Add(new XAttribute("type", enumType));
             }
@@ -211,51 +226,52 @@ namespace MakeNLogXSD
                 result.Add(new XAttribute("type", xsdType));
             }
 
-            var doc = propertyElement.Element("doc");
-            if (doc != null)
+            var summary = propertyElement.Element("doc")?.Element("summary");
+            if (summary != null)
             {
-                var summary = doc.Element("summary");
-                if (summary != null)
-                {
-                    var summaryDoc = summary.Value;
-                    if (summary.HasElements)
-                    {
-                        // Try to expand <see cref="..." />
-                        summaryDoc = string.Empty;
-                        foreach (var item in summary.Nodes())
-                        {
-                            var element = item as XElement;
-                            if (element?.HasAttributes == true)
-                            {
-                                if (element?.IsEmpty == true)
-                                {
-                                    summaryDoc += element.FirstAttribute.Value;
-                                }
-                                else
-                                {
-                                    // Something else, abort the attempt to expand
-                                    summaryDoc = summary.Value;
-                                    break;
-                                }
-                            }
-                            else if (element != null)
-                            {
-                                summaryDoc += element.Value.ToString();
-                            }
-                            else
-                            {
-                                summaryDoc += item.ToString();
-                            }
-                        }
-                    }
-
-                    result.Add(new XElement(xsd + "annotation",
-                        new XElement(xsd + "documentation",
-                            summaryDoc)));
-                }
+                result.Add(new XElement(xsd + "annotation",
+                    new XElement(xsd + "documentation",
+                        GetSummaryDoc(summary))));
             }
 
             return result;
+        }
+
+        private static string GetSummaryDoc(XElement summary)
+        {
+            if (!summary.HasElements)
+            {
+                return summary.Value;
+            }
+
+            // Try to expand <see cref="..." />
+            var summaryBuilder = new System.Text.StringBuilder();
+            foreach (var item in summary.Nodes())
+            {
+                var element = item as XElement;
+                if (element?.HasAttributes == true)
+                {
+                    if (element.IsEmpty)
+                    {
+                        summaryBuilder.Append(element.FirstAttribute.Value);
+                    }
+                    else
+                    {
+                        // Something else, abort the attempt to expand
+                        return summary.Value;
+                    }
+                }
+                else if (element != null)
+                {
+                    summaryBuilder.Append(element.Value);
+                }
+                else
+                {
+                    summaryBuilder.Append(item.ToString());
+                }
+            }
+
+            return summaryBuilder.ToString();
         }
 
         private static XElement GenerateEnumType(XElement enumProperty)
@@ -265,7 +281,7 @@ namespace MakeNLogXSD
                                  new XAttribute("value", (string)c.Attribute("name"))));
 
             return new XElement(xsd + "simpleType",
-                new XAttribute("name", (string)enumProperty.Attribute("enumType")),
+                new XAttribute("name", (string)enumProperty.Attribute(EnumTypeAttribute)),
                 new XElement(xsd + "restriction",
                     new XAttribute("base", "xs:string"),
                     enumerationValues));
@@ -297,18 +313,18 @@ namespace MakeNLogXSD
             string propertyType = (string)propertyElement.Attribute("type");
             if (propertyType == "Collection")
             {
-                result.Add(new XAttribute("minOccurs", "0"));
-                result.Add(new XAttribute("maxOccurs", "unbounded"));
+                result.Add(new XAttribute(MinOccurs, "0"));
+                result.Add(new XAttribute(MaxOccurs, "unbounded"));
                 var elementType = propertyElement.Element("elementType");
                 result.Attribute("name").Value = (string)elementType.Attribute("elementTag");
                 result.Add(new XAttribute("type", (string)elementType.Attribute("name")));
             }
             else if (propertyType == "Enum")
             {
-                string enumType = (string)propertyElement.Attribute("enumType");
+                string enumType = (string)propertyElement.Attribute(EnumTypeAttribute);
                 result.Add(new XAttribute("type", enumType));
-                result.Add(new XAttribute("minOccurs", "0"));
-                result.Add(new XAttribute("maxOccurs", "1"));
+                result.Add(new XAttribute(MinOccurs, "0"));
+                result.Add(new XAttribute(MaxOccurs, "1"));
                 string defaultValue = (string)propertyElement.Attribute("defaultValue");
                 if (!string.IsNullOrEmpty(defaultValue))
                     result.Add(new XAttribute("default", defaultValue));
@@ -322,11 +338,11 @@ namespace MakeNLogXSD
                 result.Add(new XAttribute("type", xsdType));
                 string defaultValue = (string)propertyElement.Attribute("defaultValue");
                 string requiredValue = (string)propertyElement.Attribute("required");
-                if (requiredValue == "1" && defaultValue == null && (xsdType.StartsWith("xs:") || xsdType == "Layout"))
-                    result.Add(new XAttribute("minOccurs", "1"));
+                if (requiredValue == "1" && defaultValue == null && (xsdType.StartsWith("xs:") || xsdType == LayoutTypeName))
+                    result.Add(new XAttribute(MinOccurs, "1"));
                 else
-                    result.Add(new XAttribute("minOccurs", "0"));
-                result.Add(new XAttribute("maxOccurs", "1"));
+                    result.Add(new XAttribute(MinOccurs, "0"));
+                result.Add(new XAttribute(MaxOccurs, "1"));
 
                 if (!string.IsNullOrEmpty(defaultValue) && xsdType.StartsWith("xs:"))
                     result.Add(new XAttribute("default", defaultValue));
@@ -351,7 +367,7 @@ namespace MakeNLogXSD
 
             switch (apiTypeName)
             {
-                case "Layout":
+                case LayoutTypeName:
                     return GetLayoutType(attribute);
 
                 case "NLog.Filters.Filter":
@@ -397,15 +413,7 @@ namespace MakeNLogXSD
                     return "xs:string";
 
                 default:
-                    if (
-                        apiTypeName.StartsWith("System.Collections.Generic.ISet") ||
-                        apiTypeName.StartsWith("System.Collections.Generic.HashSet") ||
-                        apiTypeName.StartsWith("System.Collections.Generic.IList") ||
-                        apiTypeName.StartsWith("System.Collections.Generic.List") ||
-                        apiTypeName.StartsWith("System.Collections.Generic.IEnumerable") ||
-                        apiTypeName.StartsWith("System.Diagnostics.ActivitySpanId") ||
-                        apiTypeName.StartsWith("System.Diagnostics.ActivityTraceId")
-                        )
+                    if (commaSeparatedTypePrefixes.Any(prefix => apiTypeName.StartsWith(prefix)))
                     {
                         //comma separated string
                         return "xs:string";
@@ -423,7 +431,7 @@ namespace MakeNLogXSD
 
         private static string GetLayoutType(bool attribute)
         {
-            return attribute ? "SimpleLayoutAttribute" : "Layout";
+            return attribute ? "SimpleLayoutAttribute" : LayoutTypeName;
         }
     }
 }
