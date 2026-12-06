@@ -1,3 +1,36 @@
+//
+// Copyright (c) 2004-2024 Jaroslaw Kowalski <jaak@jkowalski.net>, Kim Christensen, Julian Verdurmen
+//
+// All rights reserved.
+//
+// Redistribution and use in source and binary forms, with or without
+// modification, are permitted provided that the following conditions
+// are met:
+//
+// * Redistributions of source code must retain the above copyright notice,
+//   this list of conditions and the following disclaimer.
+//
+// * Redistributions in binary form must reproduce the above copyright notice,
+//   this list of conditions and the following disclaimer in the documentation
+//   and/or other materials provided with the distribution.
+//
+// * Neither the name of Jaroslaw Kowalski nor the names of its
+//   contributors may be used to endorse or promote products derived from this
+//   software without specific prior written permission.
+//
+// THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+// AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+// IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+// ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE
+// LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+// CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+// SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+// INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+// CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+// ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF
+// THE POSSIBILITY OF SUCH DAMAGE.
+//
+
 namespace MergeApiXml
 {
     using System;
@@ -136,7 +169,7 @@ namespace MergeApiXml
                 string kind = (string)type.Attribute("kind");
                 string name = (string)type.Attribute("name");
 
-                var mergedElement = resultDoc.Elements("type").Where(c => (string)c.Attribute("kind") == kind && string.Equals(name, (string)c.Attribute("name"), StringComparison.OrdinalIgnoreCase)).SingleOrDefault();
+                var mergedElement = resultDoc.Elements("type").SingleOrDefault(c => (string)c.Attribute("kind") == kind && string.Equals(name, (string)c.Attribute("name"), StringComparison.OrdinalIgnoreCase));
                 if (mergedElement == null)
                 {
                     Console.WriteLine("kind: {0} name: {1}", kind, name);
@@ -180,7 +213,7 @@ namespace MergeApiXml
             foreach (var property in inputType.Elements("property"))
             {
                 string name = (string)property.Attribute("name");
-                var mergedProperty = mergedType.Elements("property").Where(c => string.Equals((string)c.Attribute("name"), name, StringComparison.OrdinalIgnoreCase)).SingleOrDefault();
+                var mergedProperty = mergedType.Elements("property").SingleOrDefault(c => string.Equals((string)c.Attribute("name"), name, StringComparison.OrdinalIgnoreCase));
                 if (mergedProperty == null)
                 {
                     mergedProperty = new XElement("property", new XAttribute("name", name));
@@ -216,7 +249,7 @@ namespace MergeApiXml
             foreach (var enumElement in property.Elements("enum"))
             {
                 string enumName = (string)enumElement.Attribute("name");
-                var mergedEnum = mergedProperty.Elements("enum").Where(c => (string)c.Attribute("name") == enumName).SingleOrDefault();
+                var mergedEnum = mergedProperty.Elements("enum").SingleOrDefault(c => (string)c.Attribute("name") == enumName);
                 if (mergedEnum == null)
                 {
                     mergedEnum = new XElement("enum");

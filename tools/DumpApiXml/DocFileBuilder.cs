@@ -1,3 +1,36 @@
+//
+// Copyright (c) 2004-2024 Jaroslaw Kowalski <jaak@jkowalski.net>, Kim Christensen, Julian Verdurmen
+//
+// All rights reserved.
+//
+// Redistribution and use in source and binary forms, with or without
+// modification, are permitted provided that the following conditions
+// are met:
+//
+// * Redistributions of source code must retain the above copyright notice,
+//   this list of conditions and the following disclaimer.
+//
+// * Redistributions in binary form must reproduce the above copyright notice,
+//   this list of conditions and the following disclaimer in the documentation
+//   and/or other materials provided with the distribution.
+//
+// * Neither the name of Jaroslaw Kowalski nor the names of its
+//   contributors may be used to endorse or promote products derived from this
+//   software without specific prior written permission.
+//
+// THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+// AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+// IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+// ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE
+// LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+// CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+// SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+// INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+// CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+// ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF
+// THE POSSIBILITY OF SUCH DAMAGE.
+//
+
 namespace DumpApiXml
 {
     using System;
@@ -10,6 +43,9 @@ namespace DumpApiXml
 
     public class DocFileBuilder
     {
+        private const string LayoutTypeName = "Layout";
+        private const string ConditionTypeName = "Condition";
+
         private static readonly Dictionary<string, string> simpleTypeNames = new()
         {
             { typeof(string).FullName, "String" },
@@ -21,14 +57,14 @@ namespace DumpApiXml
             { typeof(short).FullName, "Integer" },
             { typeof(CultureInfo).FullName, "Culture" },
             { typeof(Encoding).FullName, "Encoding" },
-            { "NLog.Layouts.Layout", "Layout" },
+            { "NLog.Layouts.Layout", LayoutTypeName },
             { "NLog.Targets.Target", "Target" },
             { "NLog.Targets.LineEndingMode", "LineEndingMode" },
-            { "NLog.Conditions.ConditionExpression", "Condition" },
+            { "NLog.Conditions.ConditionExpression", ConditionTypeName },
             { "NLog.Filters.FilterResult", "FilterResult" },
-            { "NLog.Layout", "Layout" },
+            { "NLog.Layout", LayoutTypeName },
             { "NLog.Target", "Target" },
-            { "NLog.ConditionExpression", "Condition" },
+            { "NLog.ConditionExpression", ConditionTypeName },
             { "NLog.FilterResult", "FilterResult" },
         };
 
@@ -80,7 +116,7 @@ namespace DumpApiXml
             comments.Add(commentsDoc);
         }
 
-        private void FixWhitespace(XmlElement xmlElement)
+        private static void FixWhitespace(XmlElement xmlElement)
         {
             foreach (var node in xmlElement.ChildNodes)
             {
@@ -97,7 +133,7 @@ namespace DumpApiXml
             }
         }
 
-        private string FixWhitespace(string p)
+        private static string FixWhitespace(string p)
         {
             p = p.Replace("\n", " ");
             p = p.Replace("\r", " ");
@@ -199,9 +235,9 @@ namespace DumpApiXml
             return false;
         }
 
-        private string Capitalize(string p)
+        private static string Capitalize(string p)
         {
-            return p.Substring(0, 1).ToUpper() + p.Substring(1);
+            return p.Substring(0, 1).ToUpperInvariant() + p.Substring(1);
         }
 
         private void DumpApiDocs(XmlWriter writer, string kind, string attributeTypeName, string titlePrefix, string titleSuffix)
@@ -251,7 +287,7 @@ namespace DumpApiXml
             }
         }
 
-        private bool InheritsFrom(Type type, string typeName)
+        private static bool InheritsFrom(Type type, string typeName)
         {
             for (var t = type; t != null; t = t.BaseType)
             {
@@ -289,52 +325,20 @@ namespace DumpApiXml
 
             var property2Category = new Dictionary<PropertyInfo, string>();
             var propertyOrderWithinCategory = new Dictionary<PropertyInfo, int>();
-            var propertyDoc = new Dictionary<PropertyInfo, XmlElement>();
 
             var propertyInfos = GetProperties(type).ToList();
             foreach (PropertyInfo propInfo in propertyInfos)
             {
-                string category = null;
-                int order = 100;
-
-                if (HasAttribute(propInfo, "NLog.Config.NLogConfigurationIgnorePropertyAttribute"))
+                if (!TryGetPropertyCategory(type, propInfo, out string category, out int order))
                 {
-                    Console.WriteLine("SKIP {0}.{1}, it has [NLogConfigurationIgnoreProperty]", type.Name, propInfo.Name);
                     continue;
                 }
 
-                if (HasAttribute(propInfo, "System.ObsoleteAttribute"))
-                {
-                    Console.WriteLine("SKIP [Obsolete] {0}.{1}", type.Name, propInfo.Name);
-                    continue;
-                }
-
-                if (TryGetMemberDoc("P:" + propInfo.DeclaringType.FullName + "." + propInfo.Name, out memberDoc))
-                {
-                    propertyDoc.Add(propInfo, memberDoc);
-
-                    var docgen = (XmlElement)memberDoc.SelectSingleNode("docgen");
-                    if (docgen != null)
-                    {
-                        category = docgen.GetAttribute("category");
-                        order = Convert.ToInt32(docgen.GetAttribute("order"));
-                    }
-                }
-
-                if (string.IsNullOrEmpty(category))
-                {
-                    Console.WriteLine("WARNING: Property {0}.{1} does not have <docgen /> element defined.",
-                        propInfo.DeclaringType.Name, propInfo.Name);
-
-                    category = "Other";
-                }
-
-                if (!categories.TryGetValue(category, out _))
+                if (!categories.ContainsKey(category))
                 {
                     categories.Add(category, 100 + categories.Count);
                 }
 
-                //Console.WriteLine("p: {0} cat: {1} order: {2}", propInfo.Name, category, order);
                 property2Category[propInfo] = category;
                 propertyOrderWithinCategory[propInfo] = order;
             }
@@ -342,12 +346,65 @@ namespace DumpApiXml
             if (categories.Count == 0)
                 return;
 
-            object configInstance = null;
+            object configInstance = CreateConfigInstance(type);
+
+            foreach (string categoryName in categories.OrderBy(c => c.Value).Select(c => c.Key))
+            {
+                foreach (PropertyInfo propInfo in propertyInfos
+                    .Where(p => property2Category.ContainsKey(p) && propertyOrderWithinCategory.ContainsKey(p))
+                        .Where(p => property2Category[p] == categoryName).OrderBy(
+                            p => propertyOrderWithinCategory[p]).ThenBy(pi => pi.Name))
+                {
+                    WriteProperty(writer, type, propInfo, categoryName, configInstance);
+                }
+            }
+        }
+
+        private bool TryGetPropertyCategory(Type type, PropertyInfo propInfo, out string category, out int order)
+        {
+            category = null;
+            order = 100;
+
+            if (HasAttribute(propInfo, "NLog.Config.NLogConfigurationIgnorePropertyAttribute"))
+            {
+                Console.WriteLine("SKIP {0}.{1}, it has [NLogConfigurationIgnoreProperty]", type.Name, propInfo.Name);
+                return false;
+            }
+
+            if (HasAttribute(propInfo, "System.ObsoleteAttribute"))
+            {
+                Console.WriteLine("SKIP [Obsolete] {0}.{1}", type.Name, propInfo.Name);
+                return false;
+            }
+
+            if (TryGetMemberDoc("P:" + propInfo.DeclaringType.FullName + "." + propInfo.Name, out XmlElement memberDoc))
+            {
+                var docgen = (XmlElement)memberDoc.SelectSingleNode("docgen");
+                if (docgen != null)
+                {
+                    category = docgen.GetAttribute("category");
+                    order = Convert.ToInt32(docgen.GetAttribute("order"));
+                }
+            }
+
+            if (string.IsNullOrEmpty(category))
+            {
+                Console.WriteLine("WARNING: Property {0}.{1} does not have <docgen /> element defined.",
+                    propInfo.DeclaringType.Name, propInfo.Name);
+
+                category = "Other";
+            }
+
+            return true;
+        }
+
+        private static object CreateConfigInstance(Type type)
+        {
             try
             {
                 if (!type.IsAbstract)
                 {
-                    configInstance = Activator.CreateInstance(type);
+                    return Activator.CreateInstance(type);
                 }
             }
             catch (Exception ex)
@@ -355,103 +412,95 @@ namespace DumpApiXml
                 Console.WriteLine("FAILED to create default instance of {0} - {1}", type.Name, ex.ToString());
             }
 
-            foreach (string category in categories.OrderBy(c => c.Value).Select(c => c.Key))
+            return null;
+        }
+
+        private void WriteProperty(XmlWriter writer, Type type, PropertyInfo propInfo, string categoryName, object configInstance)
+        {
+            writer.WriteStartElement("property");
+            writer.WriteAttributeString("name", propInfo.Name);
+            writer.WriteAttributeString("camelName", MakeCamelCase(propInfo.Name));
+
+            if (TryGetPropertyDefaultValue(configInstance, propInfo, out string defaultValue))
             {
-                string categoryName = category;
+                writer.WriteAttributeString("defaultValue", defaultValue);
+            }
 
-                foreach (PropertyInfo propInfo in propertyInfos
-                    .Where(p => property2Category.ContainsKey(p) && propertyOrderWithinCategory.ContainsKey(p))
-                        .Where(p => property2Category[p] == categoryName).OrderBy(
-                            p => propertyOrderWithinCategory[p]).ThenBy(pi => pi.Name))
+            writer.WriteAttributeString("category", categoryName);
+            writer.WriteAttributeString("required", HasAttribute(propInfo, "NLog.Config.RequiredParameterAttribute") ? "1" : "0");
+
+            WritePropertyType(writer, type, propInfo);
+
+            if (TryGetMemberDoc("P:" + propInfo.DeclaringType.FullName + "." + propInfo.Name, out XmlElement memberDoc))
+            {
+                WriteDoc(writer, memberDoc);
+            }
+
+            writer.WriteEndElement();
+        }
+
+        private static void WriteDoc(XmlWriter writer, XmlElement memberDoc)
+        {
+            writer.WriteStartElement("doc");
+            memberDoc.WriteContentTo(writer);
+            writer.WriteEndElement();
+        }
+
+        private void WritePropertyType(XmlWriter writer, Type type, PropertyInfo propInfo)
+        {
+            if (propInfo.Name == "Encoding")
+            {
+                writer.WriteAttributeString("type", "Encoding");
+            }
+            else if (HasAttribute(propInfo, "NLog.Config.AcceptsLayoutAttribute") || propInfo.Name == LayoutTypeName)
+            {
+                writer.WriteAttributeString("type", LayoutTypeName);
+            }
+            else if (HasAttribute(propInfo, "NLog.Config.AcceptsConditionAttribute") || propInfo.Name == ConditionTypeName)
+            {
+                writer.WriteAttributeString("type", ConditionTypeName);
+            }
+            else if (IsCollection(propInfo, out Type elementType, out string elementTag))
+            {
+                writer.WriteAttributeString("type", "Collection");
+                writer.WriteStartElement("elementType");
+                writer.WriteAttributeString("name", GetTypeName(elementType));
+                writer.WriteAttributeString("elementTag", elementTag);
+                if (elementType != type)
                 {
-
-                    writer.WriteStartElement("property");
-                    writer.WriteAttributeString("name", propInfo.Name);
-                    writer.WriteAttributeString("camelName", MakeCamelCase(propInfo.Name));
-
-                    if (TryGetPropertyDefaultValue(configInstance, propInfo, out string defaultValue))
-                    {
-                        writer.WriteAttributeString("defaultValue", defaultValue);
-                    }
-
-                    writer.WriteAttributeString("category", categoryName);
-
-                    if (HasAttribute(propInfo, "NLog.Config.RequiredParameterAttribute"))
-                    {
-                        writer.WriteAttributeString("required", "1");
-                    }
-                    else
-                    {
-                        writer.WriteAttributeString("required", "0");
-                    }
-
-                    if (propInfo.Name == "Encoding")
-                    {
-                        writer.WriteAttributeString("type", "Encoding");
-                    }
-                    else if (HasAttribute(propInfo, "NLog.Config.AcceptsLayoutAttribute") ||
-                             propInfo.Name == "Layout")
-                    {
-                        writer.WriteAttributeString("type", "Layout");
-                    }
-                    else if (HasAttribute(propInfo, "NLog.Config.AcceptsConditionAttribute") ||
-                             propInfo.Name == "Condition")
-                    {
-                        writer.WriteAttributeString("type", "Condition");
-                    }
-                    else if (IsCollection(propInfo, out Type elementType, out string elementTag))
-                    {
-                        writer.WriteAttributeString("type", "Collection");
-                        writer.WriteStartElement("elementType");
-                        writer.WriteAttributeString("name", GetTypeName(elementType));
-                        writer.WriteAttributeString("elementTag", elementTag);
-                        if (elementType != type)
-                        {
-                            DumpTypeMembers(writer, elementType);
-                        }
-                        writer.WriteEndElement();
-                    }
-                    else
-                    {
-                        var underlyingType = GetUnderlyingType(propInfo.PropertyType);
-                        var typeName = GetTypeName(underlyingType);
-                        if (underlyingType.IsEnum)
-                        {
-                            writer.WriteAttributeString("type", "Enum");
-                            writer.WriteAttributeString("enumType", typeName);
-                            foreach (FieldInfo fi in
-                                underlyingType.GetFields(BindingFlags.Static | BindingFlags.Public))
-                            {
-                                writer.WriteStartElement("enum");
-                                writer.WriteAttributeString("name", fi.Name);
-                                if (
-                                    TryGetMemberDoc(
-                                        "F:" + underlyingType.FullName.Replace("+", ".") + "." + fi.Name,
-                                        out memberDoc))
-                                {
-                                    writer.WriteStartElement("doc");
-                                    memberDoc.WriteContentTo(writer);
-                                    writer.WriteEndElement();
-                                }
-
-                                writer.WriteEndElement();
-                            }
-                        }
-                        else
-                        {
-                            writer.WriteAttributeString("type", typeName);
-                        }
-                    }
-
-                    if (TryGetMemberDoc("P:" + propInfo.DeclaringType.FullName + "." + propInfo.Name, out memberDoc))
-                    {
-                        writer.WriteStartElement("doc");
-                        memberDoc.WriteContentTo(writer);
-                        writer.WriteEndElement();
-                    }
-
-                    writer.WriteEndElement();
+                    DumpTypeMembers(writer, elementType);
                 }
+                writer.WriteEndElement();
+            }
+            else
+            {
+                var underlyingType = GetUnderlyingType(propInfo.PropertyType);
+                var typeName = GetTypeName(underlyingType);
+                if (underlyingType.IsEnum)
+                {
+                    writer.WriteAttributeString("type", "Enum");
+                    writer.WriteAttributeString("enumType", typeName);
+                    WriteEnumValues(writer, underlyingType);
+                }
+                else
+                {
+                    writer.WriteAttributeString("type", typeName);
+                }
+            }
+        }
+
+        private void WriteEnumValues(XmlWriter writer, Type enumType)
+        {
+            foreach (FieldInfo fi in enumType.GetFields(BindingFlags.Static | BindingFlags.Public))
+            {
+                writer.WriteStartElement("enum");
+                writer.WriteAttributeString("name", fi.Name);
+                if (TryGetMemberDoc("F:" + enumType.FullName.Replace("+", ".") + "." + fi.Name, out XmlElement memberDoc))
+                {
+                    WriteDoc(writer, memberDoc);
+                }
+
+                writer.WriteEndElement();
             }
         }
 
@@ -473,19 +522,19 @@ namespace DumpApiXml
                 }
 
                 var underlyingType = GetUnderlyingType(propInfo.PropertyType);
-                if (propertyValue != null && underlyingType != null && !ReferenceEquals(underlyingType, propInfo.PropertyType) && !underlyingType.Equals(propertyValue?.GetType()))
+                if (propertyValue != null && underlyingType != null && !ReferenceEquals(underlyingType, propInfo.PropertyType) && !underlyingType.Equals(propertyValue.GetType()))
                 {
                     try
                     {
                         if (underlyingType.IsEnum)
                         {
-                            var enumStringValue = propertyValue?.ToString();
+                            var enumStringValue = propertyValue.ToString();
                             defaultValue = Enum.Parse(underlyingType, enumStringValue, true).ToString();
                             return true;
                         }
                         else if (typeof(IConvertible).IsAssignableFrom(underlyingType))
                         {
-                            var convStringValue = propertyValue?.ToString();
+                            var convStringValue = propertyValue.ToString();
                             propertyValue = Convert.ChangeType(convStringValue, underlyingType);
                         }
                         else
@@ -570,7 +619,7 @@ namespace DumpApiXml
                 .Where(c => IncludeProperty(c)).OrderBy(p => p.Name);
         }
 
-        private string GetSlug(string name, string kind)
+        private static string GetSlug(string name, string kind)
         {
             switch (kind)
             {
@@ -638,7 +687,7 @@ namespace DumpApiXml
             }
         }
 
-        private bool HasAttribute(Type type, string attributeTypeName)
+        private static bool HasAttribute(Type type, string attributeTypeName)
         {
             try
             {
@@ -650,15 +699,15 @@ namespace DumpApiXml
                     }
                 }
             }
-            catch
+            catch (Exception)
             {
-
+                // Attribute data could not be loaded, treat as not having the attribute
             }
 
             return false;
         }
 
-        private bool HasAttribute(PropertyInfo propertyInfo, string attributeTypeName)
+        private static bool HasAttribute(PropertyInfo propertyInfo, string attributeTypeName)
         {
             try
             {
@@ -670,9 +719,9 @@ namespace DumpApiXml
                     }
                 }
             }
-            catch
+            catch (Exception)
             {
-
+                // Attribute data could not be loaded, treat as not having the attribute
             }
 
             return false;
@@ -692,12 +741,12 @@ namespace DumpApiXml
                     return false;
                 }
 
-                if ((pi.PropertyType.FullName.StartsWith("NLog.ILayout") || pi.PropertyType.FullName.StartsWith("NLog.Layout")) && pi.Name != "Layout" && pi.Name.EndsWith("Layout"))
+                if ((pi.PropertyType.FullName.StartsWith("NLog.ILayout") || pi.PropertyType.FullName.StartsWith("NLog.Layout")) && pi.Name != LayoutTypeName && pi.Name.EndsWith(LayoutTypeName))
                 {
                     return false;
                 }
 
-                if (pi.PropertyType.FullName.StartsWith("NLog.Conditions.ConditionExpression") && pi.Name != "Condition" && pi.Name.EndsWith("Condition"))
+                if (pi.PropertyType.FullName.StartsWith("NLog.Conditions.ConditionExpression") && pi.Name != ConditionTypeName && pi.Name.EndsWith(ConditionTypeName))
                 {
                     return false;
                 }
@@ -713,7 +762,7 @@ namespace DumpApiXml
             return HasAttribute(pi, "NLog.Config.ArrayParameterAttribute");
         }
 
-        private string MakeCamelCase(string s)
+        private static string MakeCamelCase(string s)
         {
             if (s.Length <= 2)
             {
@@ -775,11 +824,6 @@ namespace DumpApiXml
             }
             catch (ReflectionTypeLoadException typeLoadException)
             {
-                foreach (var ex in typeLoadException.LoaderExceptions)
-                {
-                    //InternalLogger.Warn(ex, "Type load exception.");
-                }
-
                 var loadedTypes = new List<Type>();
                 foreach (var t in typeLoadException.Types)
                 {
