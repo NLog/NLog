@@ -324,6 +324,54 @@ namespace NLog.UnitTests.Layouts
         }
 
         [Fact]
+        public void XmlLayout_PropertyNameWithLettersOutsideBmp_RenderNameCorrect()
+        {
+            // Arrange
+            var xmlLayout = new XmlLayout()
+            {
+                IncludeEventProperties = true,
+                PropertiesElementName = "{0}",
+                PropertiesElementKeyAttribute = "",
+            };
+
+            var logEventInfo = new LogEventInfo
+            {
+                Message = "message 1"
+            };
+            logEventInfo.Properties["\U00020BB7野家"] = "a";   // 𠮷野家
+            logEventInfo.Properties["x\U0001D49C"] = "b";             // x𝒜
+            logEventInfo.Properties["y\U0001F600"] = "c";             // y😀
+
+            // Act
+            var result = xmlLayout.Render(logEventInfo);
+
+            // Assert
+            const string expected = "<logevent><\U00020BB7野家>a</\U00020BB7野家><x\U0001D49C>b</x\U0001D49C><y__>c</y__></logevent>";
+            Assert.Equal(expected, result);
+        }
+
+        [Theory]
+        [InlineData("\U00020BB7", "\U00020BB7")]
+        [InlineData("\U0001D49Cx", "\U0001D49Cx")]
+        [InlineData("a\U00010400b", "a\U00010400b")]
+        [InlineData("\U0001F600", "__")]
+        public void XmlLayout_ElementNameWithLettersOutsideBmp_RenderNameCorrect(string elementName, string expectedName)
+        {
+            // Arrange
+            var xmlLayout = new XmlLayout()
+            {
+                ElementName = elementName,
+                ElementValue = "${message}",
+            };
+
+            // Act
+            var result = xmlLayout.Render(new LogEventInfo { Message = "m" });
+
+            // Assert
+            Assert.Equal($"<{expectedName}>m</{expectedName}>", result);
+        }
+
+        [Fact]
         public void XmlLayout_PropertiesAttributeNames_RenderPropertyName()
         {
             // Arrange

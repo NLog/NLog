@@ -391,6 +391,15 @@ namespace NLog.Internal
                     continue;
                 }
 
+                if (char.IsHighSurrogate(chr) && char.IsLetter(xmlElementName, i))
+                {
+                    // Letter outside the BMP, where IsLetter(string, int) reads the whole surrogate pair
+                    ++i;
+                    sb?.Append(chr);
+                    sb?.Append(xmlElementName[i]);
+                    continue;
+                }
+
                 bool includeChr = false;
                 switch (chr)
                 {
