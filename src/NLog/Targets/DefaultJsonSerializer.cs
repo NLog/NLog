@@ -695,9 +695,46 @@ namespace NLog.Targets
             return ch == '"' || ch == '\\';
         }
 
+        private static void AppendCharEscape(StringBuilder destination, char chr, bool escapeUnicode)
+        {
+            if (!RequiresJsonEscape(chr, escapeUnicode))
+            {
+                destination.Append(chr);
+                return;
+            }
+
+            var jsonEscape = TryGetJsonEscape(chr);
+            if (jsonEscape != null)
+            {
+                destination.Append(jsonEscape);
+            }
+            else
+            {
+                destination.Append("\\u");
+                destination.Append(IntToHex((chr >> 12) & 0xF));
+                destination.Append(IntToHex((chr >> 8) & 0xF));
+                destination.Append(IntToHex((chr >> 4) & 0xF));
+                destination.Append(IntToHex(chr & 0xF));
+            }
+        }
+
+        private static char IntToHex(int nibble)
+        {
+            return (char)(nibble < 10 ? ('0' + nibble) : ('a' + (nibble - 10)));
+        }
+
         private bool SerializeObjectProperties(ObjectReflectionCache.ObjectPropertyList objectPropertyList, StringBuilder destination, JsonSerializeOptions options,
             SingleItemOptimizedHashSet<object> objectsInPath, int depth)
         {
+            if (objectPropertyList.CanVisitFastProperties)
+            {
+                destination.Append('{');
+                var visitor = new JsonPropertyVisitor(this, destination, options, objectsInPath, depth);
+                objectPropertyList.Accept(ref visitor);
+                destination.Append('}');
+                return true;
+            }
+
             destination.Append('{');
 
             string? jsonPropertyDelimeter = null;
@@ -773,6 +810,310 @@ namespace NLog.Targets
                 // skip bad object
                 destination.Length = originalLength;
                 return false;
+            }
+        }
+
+        private struct JsonPropertyVisitor : IObjectPropertyVisitor
+        {
+            private readonly DefaultJsonSerializer _serializer;
+            private readonly StringBuilder _destination;
+            private readonly JsonSerializeOptions _options;
+            private readonly SingleItemOptimizedHashSet<object> _objectsInPath;
+            private readonly int _depth;
+            private string? _delimiter;
+
+            public JsonPropertyVisitor(
+                DefaultJsonSerializer serializer,
+                StringBuilder destination,
+                JsonSerializeOptions options,
+                SingleItemOptimizedHashSet<object> objectsInPath,
+                int depth)
+            {
+                _serializer = serializer;
+                _destination = destination;
+                _options = options;
+                _objectsInPath = objectsInPath;
+                _depth = depth;
+                _delimiter = null;
+            }
+
+            private void BeginProperty(string name)
+            {
+                _destination.Append(_delimiter);
+                _destination.Append('"');
+                _destination.Append(name);
+                _destination.Append("\":");
+            }
+
+            private void CompleteProperty()
+            {
+                if (_delimiter is null)
+                    _delimiter = _options.SuppressSpaces ? "," : ", ";
+            }
+
+            public void VisitBoolean(string name, bool value)
+            {
+                int originalLength = _destination.Length;
+                try
+                {
+                    BeginProperty(name);
+                    _destination.Append(value ? "true" : "false");
+                    CompleteProperty();
+                }
+                catch
+                {
+                    _destination.Length = originalLength;
+                }
+            }
+
+            public void VisitChar(string name, char value)
+            {
+                int originalLength = _destination.Length;
+                try
+                {
+                    BeginProperty(name);
+                    _destination.Append('"');
+                    AppendCharEscape(_destination, value, _options.EscapeUnicode);
+                    _destination.Append('"');
+                    CompleteProperty();
+                }
+                catch
+                {
+                    _destination.Length = originalLength;
+                }
+            }
+
+            public void VisitInt32(string name, int value)
+            {
+                int originalLength = _destination.Length;
+                try
+                {
+                    BeginProperty(name);
+                    _destination.AppendInvariant(value);
+                    CompleteProperty();
+                }
+                catch
+                {
+                    _destination.Length = originalLength;
+                }
+            }
+
+            public void VisitUInt32(string name, uint value)
+            {
+                int originalLength = _destination.Length;
+                try
+                {
+                    BeginProperty(name);
+                    _destination.AppendInvariant(value);
+                    CompleteProperty();
+                }
+                catch
+                {
+                    _destination.Length = originalLength;
+                }
+            }
+
+            public void VisitInt64(string name, long value)
+            {
+                int originalLength = _destination.Length;
+                try
+                {
+                    BeginProperty(name);
+                    _destination.AppendInvariant(value);
+                    CompleteProperty();
+                }
+                catch
+                {
+                    _destination.Length = originalLength;
+                }
+            }
+
+            public void VisitUInt64(string name, ulong value)
+            {
+                int originalLength = _destination.Length;
+                try
+                {
+                    BeginProperty(name);
+                    _destination.AppendInvariant(value);
+                    CompleteProperty();
+                }
+                catch
+                {
+                    _destination.Length = originalLength;
+                }
+            }
+
+            public void VisitSingle(string name, float value)
+            {
+                int originalLength = _destination.Length;
+                try
+                {
+                    BeginProperty(name);
+                    if (float.IsNaN(value) || float.IsInfinity(value))
+                        QuoteValue(_destination, XmlHelper.XmlConvertToString(value));
+                    else
+                        _destination.AppendFloatInvariant(value);
+                    CompleteProperty();
+                }
+                catch
+                {
+                    _destination.Length = originalLength;
+                }
+            }
+
+            public void VisitDouble(string name, double value)
+            {
+                int originalLength = _destination.Length;
+                try
+                {
+                    BeginProperty(name);
+                    if (double.IsNaN(value) || double.IsInfinity(value))
+                        QuoteValue(_destination, XmlHelper.XmlConvertToString(value));
+                    else
+                        _destination.AppendDoubleInvariant(value);
+                    CompleteProperty();
+                }
+                catch
+                {
+                    _destination.Length = originalLength;
+                }
+            }
+
+            public void VisitDecimal(string name, decimal value)
+            {
+                int originalLength = _destination.Length;
+                try
+                {
+                    BeginProperty(name);
+                    _destination.AppendDecimalInvariant(value);
+                    CompleteProperty();
+                }
+                catch
+                {
+                    _destination.Length = originalLength;
+                }
+            }
+
+            public void VisitDateTime(string name, DateTime value)
+            {
+                int originalLength = _destination.Length;
+                try
+                {
+                    BeginProperty(name);
+                    _destination.Append('"');
+                    _destination.AppendXmlDateTimeUtcRoundTrip(value);
+                    _destination.Append('"');
+                    CompleteProperty();
+                }
+                catch
+                {
+                    _destination.Length = originalLength;
+                }
+            }
+
+            public void VisitDateTimeOffset(string name, DateTimeOffset value)
+            {
+                int originalLength = _destination.Length;
+                try
+                {
+                    BeginProperty(name);
+#if NETSTANDARD2_1_OR_GREATER || NET
+                    Span<char> buffer = stackalloc char[32];
+                    if (value.TryFormat(buffer, out int charsWritten, "yyyy-MM-dd HH:mm:ss zzz", CultureInfo.InvariantCulture))
+                    {
+                        _destination.Append('"');
+                        _destination.Append(buffer.Slice(0, charsWritten));
+                        _destination.Append('"');
+                        CompleteProperty();
+                        return;
+                    }
+#endif
+                    QuoteValue(_destination, value.ToString("yyyy-MM-dd HH:mm:ss zzz", CultureInfo.InvariantCulture));
+                    CompleteProperty();
+                }
+                catch
+                {
+                    _destination.Length = originalLength;
+                }
+            }
+
+            public void VisitTimeSpan(string name, TimeSpan value)
+            {
+                int originalLength = _destination.Length;
+                try
+                {
+                    BeginProperty(name);
+#if NETSTANDARD2_1_OR_GREATER || NET
+                    Span<char> buffer = stackalloc char[32];
+                    if (value.TryFormat(buffer, out int charsWritten, default, CultureInfo.InvariantCulture))
+                    {
+                        _destination.Append('"');
+                        _destination.Append(buffer.Slice(0, charsWritten));
+                        _destination.Append('"');
+                        CompleteProperty();
+                        return;
+                    }
+#endif
+                    QuoteValue(_destination, value.ToString());
+                    CompleteProperty();
+                }
+                catch
+                {
+                    _destination.Length = originalLength;
+                }
+            }
+
+            public void VisitGuid(string name, Guid value)
+            {
+                int originalLength = _destination.Length;
+                try
+                {
+                    BeginProperty(name);
+#if NETSTANDARD2_1_OR_GREATER || NET
+                    Span<char> buffer = stackalloc char[36];
+                    if (value.TryFormat(buffer, out int charsWritten))
+                    {
+                        _destination.Append('"');
+                        _destination.Append(buffer.Slice(0, charsWritten));
+                        _destination.Append('"');
+                        CompleteProperty();
+                        return;
+                    }
+#endif
+                    QuoteValue(_destination, value.ToString("D"));
+                    CompleteProperty();
+                }
+                catch
+                {
+                    _destination.Length = originalLength;
+                }
+            }
+
+            public void VisitObject(string name, object? value, TypeCode typeCode)
+            {
+                if (value is null)
+                    return;
+
+                int originalLength = _destination.Length;
+                try
+                {
+                    BeginProperty(name);
+                    if (typeCode != TypeCode.Object)
+                    {
+                        _serializer.SerializeSimpleTypeCodeValue((IConvertible)value, typeCode, _destination, _options);
+                    }
+                    else if (!_serializer.SerializeObject(value, _destination, _options, _objectsInPath, _depth + 1))
+                    {
+                        _destination.Length = originalLength;
+                        return;
+                    }
+
+                    CompleteProperty();
+                }
+                catch
+                {
+                    _destination.Length = originalLength;
+                }
             }
         }
     }

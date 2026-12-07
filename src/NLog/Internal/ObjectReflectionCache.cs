@@ -345,9 +345,12 @@ namespace NLog.Internal
                 }
                 else
                 {
-                    ReflectionHelpers.LateBoundMethod valueLookup = ReflectionHelpers.CreateLateBoundMethod(getterMethod);
+                    var valueExtractor = PropertyValueExtractor.TryCreate(prop.Name, propertyType, getterMethod);
+                    ReflectionHelpers.LateBoundMethod valueLookup = valueExtractor != null
+                        ? (o, p) => valueExtractor.GetBoxedValue(o)
+                        : ReflectionHelpers.CreateLateBoundMethod(getterMethod);
                     TypeCode typeCode = Type.GetTypeCode(propertyType); // Skip cyclic-reference checks when not TypeCode.Object
-                    fastLookup[fastAccessIndex++] = new FastPropertyLookup(prop.Name, typeCode, valueLookup);
+                    fastLookup[fastAccessIndex++] = new FastPropertyLookup(prop.Name, typeCode, valueLookup, valueExtractor);
                 }
             }
 
@@ -418,6 +421,8 @@ namespace NLog.Internal
             public bool IsSimpleValue => _properties.Length == 0 && (_fastLookup is null || _fastLookup.Length == 0);
 
             public bool IsExpandoObject => _properties.Length == 0 && _fastLookup?.Length == 1 && _fastLookup[0].Name.Length == 0;
+
+            public bool CanVisitFastProperties => _fastLookup != null && _fastLookup.Length > 0 && !IsExpandoObject;
 
             public object ObjectValue => _object;
 
@@ -509,6 +514,41 @@ namespace NLog.Internal
             public override string ToString()
             {
                 return _object?.ToString() ?? "null";
+            }
+
+            public void Accept<TVisitor>(ref TVisitor visitor)
+                where TVisitor : struct, IObjectPropertyVisitor
+            {
+                var fastLookup = _fastLookup;
+                if (fastLookup is null)
+                    return;
+
+                for (int i = 0; i < fastLookup.Length; ++i)
+                {
+                    var fastProperty = fastLookup[i];
+                    if (fastProperty.Name is null)
+                        continue;
+
+                    try
+                    {
+                        if (fastProperty.ValueExtractor != null)
+                        {
+                            fastProperty.ValueExtractor.Accept(_object, ref visitor);
+                        }
+                        else
+                        {
+                            var propValue = fastProperty.ValueLookup(_object, ArrayHelper.Empty<object>());
+                            if (propValue != null)
+                            {
+                                visitor.VisitObject(fastProperty.Name, propValue, fastProperty.TypeCode);
+                            }
+                        }
+                    }
+                    catch
+                    {
+                        // Skip single property when getter throws
+                    }
+                }
             }
 
             public Enumerator GetEnumerator()
@@ -605,13 +645,15 @@ namespace NLog.Internal
         {
             public readonly string Name;
             public readonly ReflectionHelpers.LateBoundMethod ValueLookup;
+            public readonly PropertyValueExtractor? ValueExtractor;
             public readonly TypeCode TypeCode;
             public readonly int NameHashCode;
 
-            public FastPropertyLookup(string name, TypeCode typeCode, ReflectionHelpers.LateBoundMethod valueLookup)
+            public FastPropertyLookup(string name, TypeCode typeCode, ReflectionHelpers.LateBoundMethod valueLookup, PropertyValueExtractor? valueExtractor = null)
             {
                 Name = name;
                 ValueLookup = valueLookup;
+                ValueExtractor = valueExtractor;
                 TypeCode = typeCode;
                 NameHashCode = ObjectPropertyList.NameComparer.GetHashCode(name);
             }
