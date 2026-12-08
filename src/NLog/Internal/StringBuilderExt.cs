@@ -575,7 +575,8 @@ namespace NLog.Internal
                 AppendEnsureDecimalPlace(sb, buffer.Slice(0, charsWritten));
                 return;
             }
-#endif
+            sb.Append(XmlHelper.XmlConvertToString(decimalValue));
+#elif NETFRAMEWORK
             if (Math.Truncate(decimalValue) == decimalValue && decimalValue > int.MinValue && decimalValue < int.MaxValue)
             {
                 sb.AppendInvariant(Convert.ToInt32(decimalValue));
@@ -585,6 +586,9 @@ namespace NLog.Internal
             {
                 sb.Append(XmlHelper.XmlConvertToString(decimalValue));
             }
+#else
+            sb.Append(XmlHelper.XmlConvertToString(decimalValue));
+#endif
         }
 
         internal static void AppendDoubleInvariant(this StringBuilder sb, double doubleValue)
@@ -602,8 +606,9 @@ namespace NLog.Internal
                 AppendEnsureDecimalPlace(sb, buffer.Slice(0, charsWritten));
                 return;
             }
-#endif
-            if (Math.Truncate(doubleValue) == doubleValue && doubleValue > int.MinValue && doubleValue < int.MaxValue)
+            sb.Append(XmlHelper.XmlConvertToString(doubleValue));
+#else
+            if (Math.Abs(Math.Truncate(doubleValue) - doubleValue) < double.Epsilon && doubleValue > int.MinValue && doubleValue < int.MaxValue)
             {
                 sb.AppendInvariant(Convert.ToInt32(doubleValue));
                 sb.Append(".0");
@@ -612,6 +617,7 @@ namespace NLog.Internal
             {
                 sb.Append(XmlHelper.XmlConvertToString(doubleValue));
             }
+#endif
         }
 
         internal static void AppendFloatInvariant(this StringBuilder sb, float floatValue)
@@ -629,8 +635,9 @@ namespace NLog.Internal
                 AppendEnsureDecimalPlace(sb, buffer.Slice(0, charsWritten));
                 return;
             }
-#endif
-            if (Math.Truncate(floatValue) == floatValue && floatValue > int.MinValue && floatValue < int.MaxValue)
+            sb.Append(XmlHelper.XmlConvertToString(floatValue));
+#else
+            if (Math.Abs(Math.Truncate(floatValue) - floatValue) < float.Epsilon && floatValue > int.MinValue && floatValue < int.MaxValue)
             {
                 sb.AppendInvariant(Convert.ToInt32(floatValue));
                 sb.Append(".0");
@@ -639,6 +646,7 @@ namespace NLog.Internal
             {
                 sb.Append(XmlHelper.XmlConvertToString(floatValue));
             }
+#endif
         }
 
         public static void TrimRight(this StringBuilder sb, int startPos = 0)

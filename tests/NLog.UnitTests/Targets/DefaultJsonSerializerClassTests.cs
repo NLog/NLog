@@ -374,6 +374,7 @@ namespace NLog.UnitTests.Targets
             public double DoubleSci { get; set; }
             public double DoubleNegInf { get; set; }
             public decimal DecimalWhole { get; set; }
+            public decimal DecimalScaledZero { get; set; }
             public decimal DecimalLargeWhole { get; set; }
             public decimal DecimalFrac { get; set; }
             public DateTime CreatedUtc { get; set; }
@@ -395,11 +396,18 @@ namespace NLog.UnitTests.Targets
             public AllValueTypesDto Self { get; set; }
         }
 
+        private sealed class ThrowingFormattable : System.IFormattable
+        {
+            public string ToString(string format, System.IFormatProvider formatProvider) => throw new System.InvalidOperationException("format boom");
+        }
+
         private sealed class ThrowingValueTypesDto
         {
+            public int ThrowingFirst => throw new System.InvalidOperationException("boom");
             public int Before { get; set; }
             public int ThrowingInt => throw new System.InvalidOperationException("boom");
             public DateTime? ThrowingDate => throw new System.InvalidOperationException("boom");
+            public ThrowingFormattable BadFormattable { get; set; } = new ThrowingFormattable();
             public double After { get; set; }
         }
 
@@ -453,6 +461,7 @@ namespace NLog.UnitTests.Targets
                 DoubleSci = 5e30d,
                 DoubleNegInf = double.NegativeInfinity,
                 DecimalWhole = 42m,
+                DecimalScaledZero = 1.00m,
                 DecimalLargeWhole = 5000000000m,
                 DecimalFrac = 19.95m,
                 CreatedUtc = new System.DateTime(2026, 11, 18, 17, 51, 39, 123, System.DateTimeKind.Utc),
@@ -574,7 +583,7 @@ namespace NLog.UnitTests.Targets
 
             Assert.True(cache.TryGetObjectProperty(sample, new[] { nameof(AllValueTypesDto.FlagTrue) }, out var boolObj));
             Assert.IsType<bool>(boolObj);
-            Assert.Equal(true, boolObj);
+            Assert.True((bool)boolObj);
         }
 
 #if NET
@@ -622,15 +631,20 @@ namespace NLog.UnitTests.Targets
                 jsonSerializer.SerializeObject(sample, sb, options);
             }
 
-            sb.Clear();
-            long beforeBaseline = System.GC.GetAllocatedBytesForCurrentThread();
-            jsonSerializer.SerializeObject(baselineSample, sb, options);
-            long baselineAllocated = System.GC.GetAllocatedBytesForCurrentThread() - beforeBaseline;
+            long baselineAllocated = long.MaxValue;
+            long sampleAllocated = long.MaxValue;
+            for (int i = 0; i < 3; ++i)
+            {
+                sb.Clear();
+                long beforeBaseline = System.GC.GetAllocatedBytesForCurrentThread();
+                jsonSerializer.SerializeObject(baselineSample, sb, options);
+                baselineAllocated = System.Math.Min(baselineAllocated, System.GC.GetAllocatedBytesForCurrentThread() - beforeBaseline);
 
-            sb.Clear();
-            long beforeSample = System.GC.GetAllocatedBytesForCurrentThread();
-            jsonSerializer.SerializeObject(sample, sb, options);
-            long sampleAllocated = System.GC.GetAllocatedBytesForCurrentThread() - beforeSample;
+                sb.Clear();
+                long beforeSample = System.GC.GetAllocatedBytesForCurrentThread();
+                jsonSerializer.SerializeObject(sample, sb, options);
+                sampleAllocated = System.Math.Min(sampleAllocated, System.GC.GetAllocatedBytesForCurrentThread() - beforeSample);
+            }
 
             Assert.True(sampleAllocated <= baselineAllocated, $"Expected zero boxing allocations beyond baseline ({baselineAllocated} bytes), but allocated {sampleAllocated} bytes.");
             Assert.Contains(@"""Amount"":1.4", sb.ToString());

@@ -49,7 +49,9 @@ namespace NLog.Internal
         void VisitDecimal(string name, decimal value);
         void VisitDateTime(string name, DateTime value);
         void VisitDateTimeOffset(string name, DateTimeOffset value);
+#if !NET35
         void VisitTimeSpan(string name, TimeSpan value);
+#endif
         void VisitGuid(string name, Guid value);
         void VisitObject(string name, object? value, TypeCode typeCode);
     }
@@ -113,8 +115,10 @@ namespace NLog.Internal
                         return TryCreateExtractor<DateTimeOffset>(name, getterMethod, isNullable, static (n, g, ng) => new DateTimeOffsetExtractor(n, g, ng));
                     if (targetType == typeof(Guid))
                         return TryCreateExtractor<Guid>(name, getterMethod, isNullable, static (n, g, ng) => new GuidExtractor(n, g, ng));
+#if !NET35
                     if (targetType == typeof(TimeSpan))
                         return TryCreateExtractor<TimeSpan>(name, getterMethod, isNullable, static (n, g, ng) => new TimeSpanExtractor(n, g, ng));
+#endif
                     return null;
                 default:
                     return null;
@@ -324,6 +328,7 @@ namespace NLog.Internal
             protected override void VisitValue<TVisitor>(ref TVisitor visitor, DateTimeOffset value) => visitor.VisitDateTimeOffset(Name, value);
         }
 
+#if !NET35
         private sealed class TimeSpanExtractor : TypedExtractor<TimeSpan>
         {
             public TimeSpanExtractor(string name, Func<object, TimeSpan>? getter, Func<object, TimeSpan?>? nullableGetter)
@@ -333,6 +338,7 @@ namespace NLog.Internal
 
             protected override void VisitValue<TVisitor>(ref TVisitor visitor, TimeSpan value) => visitor.VisitTimeSpan(Name, value);
         }
+#endif
 
         private sealed class GuidExtractor : TypedExtractor<Guid>
         {
