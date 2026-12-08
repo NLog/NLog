@@ -288,17 +288,16 @@ namespace NLog.MessageTemplates
             if (depth > MaxRecursionDepth)
                 return false; // reached maximum recursion level, no further serialization
 
-            if (collection is IDictionary dictionary)
+            using (new SingleItemOptimizedHashSet<object>.SingleItemScopedInsert(collection, ref objectsInPath, true))
             {
-                using (new SingleItemOptimizedHashSet<object>.SingleItemScopedInsert(dictionary, ref objectsInPath, true))
+                if (collection is IDictionary dictionary)
                 {
                     return SerializeDictionaryObject(dictionary, format, formatProvider, builder, objectsInPath, depth);
                 }
-            }
-
-            using (new SingleItemOptimizedHashSet<object>.SingleItemScopedInsert(collection, ref objectsInPath, true))
-            {
-                return SerializeCollectionObject(collection, format, formatProvider, builder, objectsInPath, depth);
+                else
+                {
+                    return SerializeCollectionObject(collection, format, formatProvider, builder, objectsInPath, depth);
+                }
             }
         }
 
