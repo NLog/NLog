@@ -583,6 +583,29 @@ namespace NLog.UnitTests.Targets
             var actual = SerializeObject(object1);
             Assert.Equal("{\"Id\":123,\"Name\":\"test name\"}", actual);
         }
+
+        [Fact]
+        public void ReferenceLoopInExpandoObject_Test()
+        {
+            var value = new ExpandoObject();
+            var properties = (IDictionary<string, object>)value;
+            properties.Add("Name", "test");
+            properties.Add("Self", value);
+
+            Assert.Equal("{\"Name\":\"test\"}", SerializeObject(value));
+        }
+
+        [Fact]
+        public void RepeatedExpandoObjectInList_Test()
+        {
+            var value = new ExpandoObject();
+            var properties = (IDictionary<string, object>)value;
+            properties.Add("Name", "test");
+            properties.Add("Self", value);
+            var values = new List<object> { value, value };
+
+            Assert.Equal("[{\"Name\":\"test\"},{\"Name\":\"test\"}]", SerializeObject(values));
+        }
 #endif
 
 #if !NET35 && !NET40 && NETFRAMEWORK

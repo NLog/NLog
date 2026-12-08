@@ -209,12 +209,13 @@ namespace NLog.Targets
 
             if (value is IEnumerable collection)
             {
+                if (_objectReflectionCache.TryLookupExpandoObject(value, out var objectPropertyList))
+                    return SerializeObjectPropertyList(value, ref objectPropertyList, destination, options, ref objectsInPath, depth);
+
                 using (new SingleItemOptimizedHashSet<object>.SingleItemScopedInsert(value, ref objectsInPath, true))
                 {
                     if (value is IDictionary dict)
                         SerializeDictionaryObject(dict, destination, options, objectsInPath, depth);
-                    else if (_objectReflectionCache.TryLookupExpandoObject(value, out var objectPropertyList))
-                        SerializeObjectPropertyList(value, ref objectPropertyList, destination, options, ref objectsInPath, depth);
                     else
                         SerializeCollectionObject(collection, destination, options, objectsInPath, depth);
                     return true;

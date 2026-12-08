@@ -534,12 +534,19 @@ namespace NLog.Layouts
 
             if (propertyValue is System.Collections.IEnumerable collection)
             {
+                if (ObjectReflectionCache.TryLookupExpandoObject(propertyValue, out var propertyValues))
+                {
+                    using (new SingleItemOptimizedHashSet<object>.SingleItemScopedInsert(propertyValue, ref objectsInPath, false))
+                    {
+                        AppendXmlObjectPropertyValues(propName, ref propertyValues, sb, orgLength, ref objectsInPath, nextDepth, ignorePropertiesElementName);
+                    }
+                    return true;
+                }
+
                 using (new SingleItemOptimizedHashSet<object>.SingleItemScopedInsert(propertyValue, ref objectsInPath, true))
                 {
                     if (propertyValue is System.Collections.IDictionary dict)
                         AppendXmlDictionaryObject(propName, dict, sb, orgLength, objectsInPath, nextDepth, ignorePropertiesElementName);
-                    else if (ObjectReflectionCache.TryLookupExpandoObject(propertyValue, out var propertyValues))
-                        AppendXmlObjectPropertyValues(propName, ref propertyValues, sb, orgLength, ref objectsInPath, nextDepth, ignorePropertiesElementName);
                     else
                         AppendXmlCollectionObject(propName, collection, sb, orgLength, objectsInPath, nextDepth, ignorePropertiesElementName);
                 }
