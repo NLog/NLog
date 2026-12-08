@@ -346,6 +346,17 @@ namespace NLog.UnitTests.Targets
         }
 
         [Fact]
+        public void SerializeDictWithNullValue_Test()
+        {
+            var dictionary = new Dictionary<string, object>();
+            dictionary.Add("first", 1);
+            dictionary.Add("empty", null);
+            dictionary.Add("last", 2);
+            var actual = SerializeObject(dictionary);
+            Assert.Equal("{\"first\":1,\"empty\":null,\"last\":2}", actual);
+        }
+
+        [Fact]
         public void SerializeCustomNullDict_Test()
         {
             var dictionary = new Dictionary<string, object>();
