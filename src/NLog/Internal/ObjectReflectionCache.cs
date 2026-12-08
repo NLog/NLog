@@ -376,7 +376,6 @@ namespace NLog.Internal
                 public readonly object? Value;
                 public TypeCode TypeCode => Value is null ? TypeCode.Empty : _typecode;
                 private readonly TypeCode _typecode;
-                public bool HasNameAndValue => Name != null && Value != null;
                 public PropertyValue(string name, object value, TypeCode typeCode)
                 {
                     Name = name;

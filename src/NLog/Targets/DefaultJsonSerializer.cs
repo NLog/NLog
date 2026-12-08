@@ -694,8 +694,8 @@ namespace NLog.Targets
 
                 try
                 {
-                    if (!propertyValue.HasNameAndValue)
-                        continue;
+                    if (propertyValue.Name is null || (propertyValue.Value is null && !escapePropertyNames))
+                        continue;   // Skip empty property values, unless from ExpandoObject / Dictionary
 
                     destination.Append(jsonPropertyDelimeter);
 
