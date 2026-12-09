@@ -598,6 +598,48 @@ namespace NLog.UnitTests.Layouts
             Assert.Equal(expected, result);
         }
 
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void XmlLayout_ExpandoSelfReference_IsSkipped(bool useExpandoObject)
+        {
+            var xmlLayout = new XmlLayout
+            {
+                PropertiesElementName = "{0}",
+                PropertiesElementKeyAttribute = "",
+                IncludeEventProperties = true,
+                MaxRecursionLimit = 10,
+            };
+            IDictionary<string, object> value = useExpandoObject
+                ? (IDictionary<string, object>)new System.Dynamic.ExpandoObject()
+                : new Dictionary<string, object>();
+            value.Add("Name", "test");
+            value.Add("Self", value);
+            var logEventInfo = new LogEventInfo();
+            logEventInfo.Properties["root"] = value;
+
+            Assert.Equal("<logevent><root><Name>test</Name></root></logevent>", xmlLayout.Render(logEventInfo));
+        }
+
+        [Fact]
+        public void XmlLayout_RepeatedExpandoReferences_AreSerialized()
+        {
+            var xmlLayout = new XmlLayout
+            {
+                PropertiesElementName = "{0}",
+                PropertiesElementKeyAttribute = "",
+                IncludeEventProperties = true,
+                MaxRecursionLimit = 10,
+            };
+            IDictionary<string, object> child = new System.Dynamic.ExpandoObject();
+            child.Add("Name", "test");
+            child.Add("Self", child);
+            var logEventInfo = new LogEventInfo();
+            logEventInfo.Properties["root"] = new List<object> { child, child };
+
+            Assert.Equal("<logevent><root><item><Name>test</Name></item><item><Name>test</Name></item></root></logevent>", xmlLayout.Render(logEventInfo));
+        }
+
 #endif
 
         [Fact]

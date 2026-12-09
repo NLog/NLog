@@ -207,28 +207,18 @@ namespace NLog.Targets
                 return false;
             }
 
-            if (value is IDictionary dict)
-            {
-                using (StartCollectionScope(ref objectsInPath, dict))
-                {
-                    SerializeDictionaryObject(dict, destination, options, objectsInPath, depth);
-                    return true;
-                }
-            }
-
             if (value is IEnumerable collection)
             {
                 if (_objectReflectionCache.TryLookupExpandoObject(value, out var objectPropertyList))
-                {
                     return SerializeObjectPropertyList(value, ref objectPropertyList, destination, options, ref objectsInPath, depth);
-                }
-                else
+
+                using (new SingleItemOptimizedHashSet<object>.SingleItemScopedInsert(value, ref objectsInPath, true))
                 {
-                    using (StartCollectionScope(ref objectsInPath, value))
-                    {
+                    if (value is IDictionary dict)
+                        SerializeDictionaryObject(dict, destination, options, objectsInPath, depth);
+                    else
                         SerializeCollectionObject(collection, destination, options, objectsInPath, depth);
-                        return true;
-                    }
+                    return true;
                 }
             }
             else
@@ -278,11 +268,6 @@ namespace NLog.Targets
             }
 
             return false;   // Not simple
-        }
-
-        private static SingleItemOptimizedHashSet<object>.SingleItemScopedInsert StartCollectionScope(ref SingleItemOptimizedHashSet<object> objectsInPath, object value)
-        {
-            return new SingleItemOptimizedHashSet<object>.SingleItemScopedInsert(value, ref objectsInPath, true);
         }
 
         private void SerializeDictionaryObject(IDictionary dictionary, StringBuilder destination, JsonSerializeOptions options, SingleItemOptimizedHashSet<object> objectsInPath, int depth)
@@ -709,8 +694,8 @@ namespace NLog.Targets
 
                 try
                 {
-                    if (!propertyValue.HasNameAndValue)
-                        continue;
+                    if (propertyValue.Name is null || (propertyValue.Value is null && !escapePropertyNames))
+                        continue;   // Skip empty property values, unless from ExpandoObject / Dictionary
 
                     destination.Append(jsonPropertyDelimeter);
 

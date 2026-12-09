@@ -532,14 +532,7 @@ namespace NLog.Layouts
                 return true;
             }
 
-            if (propertyValue is System.Collections.IDictionary dict)
-            {
-                using (StartCollectionScope(ref objectsInPath, dict))
-                {
-                    AppendXmlDictionaryObject(propName, dict, sb, orgLength, objectsInPath, nextDepth, ignorePropertiesElementName);
-                }
-            }
-            else if (propertyValue is System.Collections.IEnumerable collection)
+            if (propertyValue is System.Collections.IEnumerable collection)
             {
                 if (ObjectReflectionCache.TryLookupExpandoObject(propertyValue, out var propertyValues))
                 {
@@ -547,13 +540,15 @@ namespace NLog.Layouts
                     {
                         AppendXmlObjectPropertyValues(propName, ref propertyValues, sb, orgLength, ref objectsInPath, nextDepth, ignorePropertiesElementName);
                     }
+                    return true;
                 }
-                else
+
+                using (new SingleItemOptimizedHashSet<object>.SingleItemScopedInsert(propertyValue, ref objectsInPath, true))
                 {
-                    using (StartCollectionScope(ref objectsInPath, collection))
-                    {
+                    if (propertyValue is System.Collections.IDictionary dict)
+                        AppendXmlDictionaryObject(propName, dict, sb, orgLength, objectsInPath, nextDepth, ignorePropertiesElementName);
+                    else
                         AppendXmlCollectionObject(propName, collection, sb, orgLength, objectsInPath, nextDepth, ignorePropertiesElementName);
-                    }
                 }
             }
             else
@@ -566,11 +561,6 @@ namespace NLog.Layouts
             }
 
             return true;
-        }
-
-        private static SingleItemOptimizedHashSet<object>.SingleItemScopedInsert StartCollectionScope(ref SingleItemOptimizedHashSet<object> objectsInPath, object value)
-        {
-            return new SingleItemOptimizedHashSet<object>.SingleItemScopedInsert(value, ref objectsInPath, true);
         }
 
         private void AppendXmlCollectionObject(string propName, System.Collections.IEnumerable collection, StringBuilder sb, int orgLength, SingleItemOptimizedHashSet<object> objectsInPath, int depth, bool ignorePropertiesElementName)

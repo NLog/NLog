@@ -130,6 +130,45 @@ namespace NLog.UnitTests.MessageTemplates
         }
 
         [Fact]
+        public void TestSerializationOfSelfReferencingCollection()
+        {
+            var list = new List<object>();
+            list.Add(list);
+            StringBuilder builder = new StringBuilder();
+
+            var result = CreateValueFormatter().FormatValue(list, null, CaptureType.Normal, null, builder);
+
+            Assert.True(result);
+            Assert.Equal(string.Empty, builder.ToString());
+        }
+
+        [Fact]
+        public void TestSerializationOfRepeatedCollectionReference()
+        {
+            var child = new List<int> { 42 };
+            var list = new List<object> { child, child };
+            StringBuilder builder = new StringBuilder();
+
+            var result = CreateValueFormatter().FormatValue(list, null, CaptureType.Normal, null, builder);
+
+            Assert.True(result);
+            Assert.Equal("42, 42", builder.ToString());
+        }
+
+        [Fact]
+        public void TestSerializationOfSelfReferencingDictionary()
+        {
+            var dictionary = new Dictionary<int, object>();
+            dictionary.Add(1, dictionary);
+            StringBuilder builder = new StringBuilder();
+
+            var result = CreateValueFormatter().FormatValue(dictionary, null, CaptureType.Normal, null, builder);
+
+            Assert.True(result);
+            Assert.Equal("1=", builder.ToString());
+        }
+
+        [Fact]
         public void TestSerializationOfCollectionOfListObjectWithDepth2IsNotSuccessful()
         {
             var list = new List<List<List<List<int>>>>() { new List<List<List<int>>>() { new List<List<int>>() { new List<int>() { 1, 2 }, new List<int>() { 3, 4 } }, new List<List<int>>() { new List<int>() { 4, 5 }, new List<int>() { 6, 7 } } } };

@@ -346,6 +346,17 @@ namespace NLog.UnitTests.Targets
         }
 
         [Fact]
+        public void SerializeDictWithNullValue_Test()
+        {
+            var dictionary = new Dictionary<string, object>();
+            dictionary.Add("first", 1);
+            dictionary.Add("empty", null);
+            dictionary.Add("last", 2);
+            var actual = SerializeObject(dictionary);
+            Assert.Equal("{\"first\":1,\"empty\":null,\"last\":2}", actual);
+        }
+
+        [Fact]
         public void SerializeCustomNullDict_Test()
         {
             var dictionary = new Dictionary<string, object>();
@@ -582,6 +593,29 @@ namespace NLog.UnitTests.Targets
             object1.Name = "test name";
             var actual = SerializeObject(object1);
             Assert.Equal("{\"Id\":123,\"Name\":\"test name\"}", actual);
+        }
+
+        [Fact]
+        public void ReferenceLoopInExpandoObject_Test()
+        {
+            var value = new ExpandoObject();
+            var properties = (IDictionary<string, object>)value;
+            properties.Add("Name", "test");
+            properties.Add("Self", value);
+
+            Assert.Equal("{\"Name\":\"test\"}", SerializeObject(value));
+        }
+
+        [Fact]
+        public void RepeatedExpandoObjectInList_Test()
+        {
+            var value = new ExpandoObject();
+            var properties = (IDictionary<string, object>)value;
+            properties.Add("Name", "test");
+            properties.Add("Self", value);
+            var values = new List<object> { value, value };
+
+            Assert.Equal("[{\"Name\":\"test\"},{\"Name\":\"test\"}]", SerializeObject(values));
         }
 #endif
 
