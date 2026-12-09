@@ -49,7 +49,7 @@ NuGet packages are created by the GitHub Actions workflow.
 
 - "BuildLastMajorVersion" should be `major.0.0`. In NLog 4.x - 4.y: 4.0.0
 - "AssemblyFileVersion" should be: `major.minor.patch.buildNumber`, eg. 4.2.2.1251 for NLog 4.2.2
-- "BuildVersion" should be: `major.minor.patch` where `.patch` is ommited when 0. E.g 4.0, 4.1, 4.1.1, 4.2
+- "BuildVersion" should be: `major.minor.patch` where `.patch` is omitted when 0. E.g 4.0, 4.1, 4.1.1, 4.2
 
 Example of correct version numbers in NuGet Package explorer:
 
