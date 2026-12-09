@@ -380,6 +380,7 @@ namespace NLog.Internal
             xmlElementName = RemoveInvalidXmlChars(xmlElementName);
 
             bool allowNamespace = true;
+            int localNameStart = 0;
 
             StringBuilder? sb = null;
             for (int i = 0; i < xmlElementName.Length; ++i)
@@ -398,6 +399,7 @@ namespace NLog.Internal
                         if (i != 0 && allowNamespace)
                         {
                             allowNamespace = false;
+                            localNameStart = i + 1;
                             sb?.Append(chr);
                             continue;
                         }
@@ -429,7 +431,7 @@ namespace NLog.Internal
                     default:
                         if (IsXmlNameCombiningCharOrDigit(chr))
                         {
-                            if (i != 0)
+                            if (i != localNameStart)
                             {
                                 sb?.Append(chr);
                                 continue;

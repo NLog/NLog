@@ -324,12 +324,16 @@ namespace NLog.UnitTests.Layouts
         }
 
         [Theory]
+#if !NET35
         [InlineData("\u0928\u093E\u092E", "\u0928\u093E\u092E")]   // Devanagari vowel sign
         [InlineData("\u0E0A\u0E37\u0E48\u0E2D", "\u0E0A\u0E37\u0E48\u0E2D")]   // Thai vowel and tone marks
         [InlineData("cafe\u0301", "cafe\u0301")]   // Combining acute accent
         [InlineData("id\u0661", "id\u0661")]   // Arabic-Indic digit
         [InlineData("\u0661id", "_\u0661id")]
         [InlineData("\u0301a", "_\u0301a")]
+        [InlineData("p:\u0301a", "p:_\u0301a")]   // Start of local name after namespace prefix
+        [InlineData("p:a\u0301", "p:a\u0301")]
+#endif
         [InlineData("e\u0346", "e_")]   // Not a valid XML name character
         [InlineData("id\uFF11", "id_")]   // Not a valid XML name character
         [InlineData("time\u00B5s", "time_s")]
