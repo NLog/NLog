@@ -116,6 +116,30 @@ namespace NLog.Internal
 #endif
         }
 
+        public static void AppendInvariant(this StringBuilder builder, long value)
+        {
+#if NETFRAMEWORK
+            if (value < int.MaxValue && value > int.MinValue)
+                builder.AppendInvariant((int)value);
+            else
+                builder.Append(value);
+#else
+            builder.Append(value);
+#endif
+        }
+
+        public static void AppendInvariant(this StringBuilder builder, ulong value)
+        {
+#if NETFRAMEWORK
+            if (value < uint.MaxValue)
+                builder.AppendInvariant((uint)value);
+            else
+                builder.Append(value);
+#else
+            builder.Append(value);
+#endif
+        }
+
         private static int CalculateDigitCount(uint value)
         {
             // Calculate length of integer when written out
@@ -459,30 +483,10 @@ namespace NLog.Internal
                 case TypeCode.SByte: sb.AppendInvariant(value.ToSByte(CultureInfo.InvariantCulture)); break;
                 case TypeCode.Int16: sb.AppendInvariant(value.ToInt16(CultureInfo.InvariantCulture)); break;
                 case TypeCode.Int32: sb.AppendInvariant(value.ToInt32(CultureInfo.InvariantCulture)); break;
-                case TypeCode.Int64:
-                    {
-                        long int64 = value.ToInt64(CultureInfo.InvariantCulture);
-#if NETFRAMEWORK
-                        if (int64 < int.MaxValue && int64 > int.MinValue)
-                            sb.AppendInvariant((int)int64);
-                        else
-#endif
-                            sb.Append(int64);
-                    }
-                    break;
+                case TypeCode.Int64: sb.AppendInvariant(value.ToInt64(CultureInfo.InvariantCulture)); break;
                 case TypeCode.UInt16: sb.AppendInvariant(value.ToUInt16(CultureInfo.InvariantCulture)); break;
                 case TypeCode.UInt32: sb.AppendInvariant(value.ToUInt32(CultureInfo.InvariantCulture)); break;
-                case TypeCode.UInt64:
-                    {
-                        ulong uint64 = value.ToUInt64(CultureInfo.InvariantCulture);
-#if NETFRAMEWORK
-                        if (uint64 < uint.MaxValue)
-                            sb.AppendInvariant((uint)uint64);
-                        else
-#endif
-                            sb.Append(uint64);
-                    }
-                    break;
+                case TypeCode.UInt64: sb.AppendInvariant(value.ToUInt64(CultureInfo.InvariantCulture)); break;
                 case TypeCode.Single:
                     {
                         float floatValue = value.ToSingle(CultureInfo.InvariantCulture);
@@ -548,8 +552,31 @@ namespace NLog.Internal
         }
 #endif
 
-        private static void AppendDecimalInvariant(StringBuilder sb, decimal decimalValue)
+#if NETSTANDARD2_1_OR_GREATER || NET
+        private static void AppendEnsureDecimalPlace(StringBuilder sb, ReadOnlySpan<char> chars)
         {
+            sb.Append(chars);
+            for (int i = chars.Length - 1; i > 0; --i)
+            {
+                if (!char.IsDigit(chars[i]))
+                    return;
+            }
+            sb.Append('.');
+            sb.Append('0');
+        }
+#endif
+
+        internal static void AppendDecimalInvariant(this StringBuilder sb, decimal decimalValue)
+        {
+#if NETSTANDARD2_1_OR_GREATER || NET
+            Span<char> buffer = stackalloc char[36];
+            if (decimalValue.TryFormat(buffer, out int charsWritten, default, CultureInfo.InvariantCulture))
+            {
+                AppendEnsureDecimalPlace(sb, buffer.Slice(0, charsWritten));
+                return;
+            }
+            sb.Append(XmlHelper.XmlConvertToString(decimalValue));
+#elif NETFRAMEWORK
             if (Math.Truncate(decimalValue) == decimalValue && decimalValue > int.MinValue && decimalValue < int.MaxValue)
             {
                 sb.AppendInvariant(Convert.ToInt32(decimalValue));
@@ -559,15 +586,29 @@ namespace NLog.Internal
             {
                 sb.Append(XmlHelper.XmlConvertToString(decimalValue));
             }
+#else
+            sb.Append(XmlHelper.XmlConvertToString(decimalValue));
+#endif
         }
 
-        private static void AppendDoubleInvariant(StringBuilder sb, double doubleValue)
+        internal static void AppendDoubleInvariant(this StringBuilder sb, double doubleValue)
         {
             if (double.IsNaN(doubleValue) || double.IsInfinity(doubleValue))
             {
                 sb.Append(XmlHelper.XmlConvertToString(doubleValue));
+                return;
             }
-            else if (Math.Truncate(doubleValue) == doubleValue && doubleValue > int.MinValue && doubleValue < int.MaxValue)
+
+#if NETSTANDARD2_1_OR_GREATER || NET
+            Span<char> buffer = stackalloc char[36];
+            if (doubleValue.TryFormat(buffer, out int charsWritten, "R", CultureInfo.InvariantCulture))
+            {
+                AppendEnsureDecimalPlace(sb, buffer.Slice(0, charsWritten));
+                return;
+            }
+            sb.Append(XmlHelper.XmlConvertToString(doubleValue));
+#else
+            if (Math.Abs(Math.Truncate(doubleValue) - doubleValue) < double.Epsilon && doubleValue > int.MinValue && doubleValue < int.MaxValue)
             {
                 sb.AppendInvariant(Convert.ToInt32(doubleValue));
                 sb.Append(".0");
@@ -576,15 +617,27 @@ namespace NLog.Internal
             {
                 sb.Append(XmlHelper.XmlConvertToString(doubleValue));
             }
+#endif
         }
 
-        private static void AppendFloatInvariant(StringBuilder sb, float floatValue)
+        internal static void AppendFloatInvariant(this StringBuilder sb, float floatValue)
         {
             if (float.IsNaN(floatValue) || float.IsInfinity(floatValue))
             {
                 sb.Append(XmlHelper.XmlConvertToString(floatValue));
+                return;
             }
-            else if (Math.Truncate(floatValue) == floatValue && floatValue > int.MinValue && floatValue < int.MaxValue)
+
+#if NETSTANDARD2_1_OR_GREATER || NET
+            Span<char> buffer = stackalloc char[36];
+            if (floatValue.TryFormat(buffer, out int charsWritten, "R", CultureInfo.InvariantCulture))
+            {
+                AppendEnsureDecimalPlace(sb, buffer.Slice(0, charsWritten));
+                return;
+            }
+            sb.Append(XmlHelper.XmlConvertToString(floatValue));
+#else
+            if (Math.Abs(Math.Truncate(floatValue) - floatValue) < float.Epsilon && floatValue > int.MinValue && floatValue < int.MaxValue)
             {
                 sb.AppendInvariant(Convert.ToInt32(floatValue));
                 sb.Append(".0");
@@ -593,6 +646,7 @@ namespace NLog.Internal
             {
                 sb.Append(XmlHelper.XmlConvertToString(floatValue));
             }
+#endif
         }
 
         public static void TrimRight(this StringBuilder sb, int startPos = 0)
