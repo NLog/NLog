@@ -380,7 +380,6 @@ namespace NLog.Internal
             xmlElementName = RemoveInvalidXmlChars(xmlElementName);
 
             bool allowNamespace = true;
-            int localNameStart = 0;
 
             StringBuilder? sb = null;
             for (int i = 0; i < xmlElementName.Length; ++i)
@@ -399,7 +398,6 @@ namespace NLog.Internal
                         if (i != 0 && allowNamespace)
                         {
                             allowNamespace = false;
-                            localNameStart = i + 1;
                             sb?.Append(chr);
                             continue;
                         }
@@ -428,17 +426,6 @@ namespace NLog.Internal
                             includeChr = true;
                             break;
                         }
-                    default:
-                        if (IsXmlNameCombiningCharOrDigit(chr))
-                        {
-                            if (i != localNameStart)
-                            {
-                                sb?.Append(chr);
-                                continue;
-                            }
-                            includeChr = true;
-                        }
-                        break;
                 }
 
                 if (sb is null)
@@ -454,29 +441,6 @@ namespace NLog.Internal
 
             sb?.TrimRight();
             return sb?.ToString() ?? xmlElementName;
-        }
-
-        /// <summary>
-        /// Non-ASCII combining marks and digits (Ex. Devanagari vowel signs, Thai tone marks, Arabic-Indic digits)
-        /// </summary>
-        private static bool IsXmlNameCombiningCharOrDigit(char chr)
-        {
-#if NET35
-            return false;
-#else
-            if (chr < '\u0300')
-                return false;
-
-            switch (char.GetUnicodeCategory(chr))
-            {
-                case UnicodeCategory.NonSpacingMark:
-                case UnicodeCategory.SpacingCombiningMark:
-                case UnicodeCategory.DecimalDigitNumber:
-                    return System.Xml.XmlConvert.IsNCNameChar(chr);
-                default:
-                    return false;
-            }
-#endif
         }
 
         private static string EnsureDecimalPlace(string text)
