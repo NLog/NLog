@@ -43,6 +43,8 @@ namespace MakeNLogXSD
     public class XsdFileGenerator
     {
         private const string LayoutTypeName = "Layout";
+        private const string WrapperTargetBaseName = "WrapperTargetBase";
+        private const string FilteringWrapperBaseName = "FilteringWrapperBase";
         private const string XsString = "xs:string";
         private const string MinOccurs = "minOccurs";
         private const string MaxOccurs = "maxOccurs";
@@ -99,10 +101,7 @@ namespace MakeNLogXSD
                     new XElement(xsd + "complexContent",
                         new XElement(xsd + "extension",
                             new XAttribute("base", baseType),
-                            new XElement(xsd + "choice",
-                                new XAttribute(MinOccurs, "0"),
-                                new XAttribute(MaxOccurs, "unbounded"),
-                                GetPropertyElements(type)),
+                            GetPropertyGroup(type, baseType),
                             GetAttributeElements(type))));
 
                 typesGoHere.AddBeforeSelf(typeElement);
@@ -123,10 +122,7 @@ namespace MakeNLogXSD
                     {
                         typesGoHere.AddBeforeSelf(new XElement(xsd + "complexType",
                             new XAttribute("name", collectionElementType),
-                            new XElement(xsd + "choice",
-                                new XAttribute(MinOccurs, "0"),
-                                new XAttribute(MaxOccurs, "unbounded"),
-                                GetPropertyElements(elementType)),
+                            GetPropertyGroup(elementType),
                             GetAttributeElements(elementType)));
                     }
                 }
@@ -151,7 +147,7 @@ namespace MakeNLogXSD
                     }
                     if ((string)type.Attribute("iswrapper") == "1")
                     {
-                        return "WrapperTargetBase";
+                        return (string)type.Attribute("name") == "FilteringWrapper" ? FilteringWrapperBaseName : WrapperTargetBaseName;
                     }
                     return "Target";
 
@@ -286,6 +282,31 @@ namespace MakeNLogXSD
                 new XElement(xsd + "restriction",
                     new XAttribute("base", XsString),
                     enumerationValues));
+        }
+
+        private XElement GetPropertyGroup(XElement type, string baseType = null)
+        {
+            var properties = GetPropertyElements(type);
+            if (baseType != FilteringWrapperBaseName)
+            {
+                return new XElement(xsd + "choice",
+                    new XAttribute(MinOccurs, "0"),
+                    new XAttribute(MaxOccurs, "unbounded"),
+                    properties);
+            }
+
+            // Reuse the wrapped target declarations as optional members of xs:all.
+            // This accepts either order without allowing multiple filters.
+            var wrapper = template.Elements(xsd + "complexType")
+                .Single(t => (string)t.Attribute("name") == WrapperTargetBaseName);
+            foreach (var target in wrapper.Descendants(xsd + "element"))
+            {
+                var optionalTarget = new XElement(target);
+                optionalTarget.SetAttributeValue(MinOccurs, "0");
+                properties.Add(optionalTarget);
+            }
+
+            return new XElement(xsd + "all", properties);
         }
 
         private static List<XElement> GetPropertyElements(XElement type)
