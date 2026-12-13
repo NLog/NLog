@@ -54,7 +54,7 @@ function Test-XmlFile
 $currentDir = Get-Location;
 $testFilesDir = "$currentDir\examples\targets\Configuration File"
 $xsdFilePath = "$currentDir\src\NLog\bin\Release\NLog.xsd"
-$excludedTests = ("Database","Chainsaw","NLogViewer")
+$excludedTests = ("Chainsaw","NLogViewer")
 # Returns true if all selected tests in examples directory are valid
 $ret = $true
 Get-ChildItem -Path $testFilesDir -Directory -Exclude $excludedTests | Get-ChildItem -Recurse -File -Filter NLog.config | ForEach-Object {

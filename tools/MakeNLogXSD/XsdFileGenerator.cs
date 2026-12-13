@@ -73,7 +73,7 @@ namespace MakeNLogXSD
             filtersGoHere = template.Descendants("filters-go-here").Single();
             typesGoHere = template.Descendants("types-go-here").Single();
 
-            typesEmitted = [];
+            typesEmitted = [LayoutTypeName]; // Already defined in the template, even when used as a collection item.
         }
 
         public string TargetNamespace { get; set; }
@@ -159,7 +159,7 @@ namespace MakeNLogXSD
                     return "Filter";
 
                 case "layout":
-                    return LayoutTypeName;
+                    return "StructuredLayout";
 
                 case "time-source":
                     return "TimeSource";

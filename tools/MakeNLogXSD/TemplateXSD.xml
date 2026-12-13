@@ -326,6 +326,17 @@
   <xs:complexType name="TimeSource" abstract="true">
   </xs:complexType>
 
+  <!-- A layout property may contain text instead of specifying an xsi:type. -->
+  <xs:complexType name="Layout" mixed="true" />
+
+  <!-- Extensions must match the content model of their base. Restrict the
+       text form first so explicit layout types keep element-only content. -->
+  <xs:complexType name="StructuredLayout" abstract="true">
+    <xs:complexContent>
+      <xs:restriction base="Layout" />
+    </xs:complexContent>
+  </xs:complexType>
+
   <xs:simpleType name="SimpleLayoutAttribute">
     <xs:restriction base="xs:string">
       <xs:pattern value=".*" />
