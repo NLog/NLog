@@ -182,5 +182,48 @@ namespace NLog.UnitTests.Layouts
 
             Assert.Equal("[{\"date\":\"2010-01-01 12:34:56.0000\"},{\"level\":\"Info\"},{\"message\":\"hello\\n world\"}]", jsonLayout.Render(logEventInfo));
         }
+
+        [Fact]
+        public void JsonArrayLayoutNestedArrayRendering()
+        {
+            var jsonLayout = new JsonArrayLayout()
+            {
+                Items =
+                    {
+                        new SimpleLayout("${level}"),
+                        new JsonArrayLayout() { Items = { new SimpleLayout("${message}"), new SimpleLayout("${logger}") } },
+                    }
+            };
+
+            var logEventInfo = new LogEventInfo
+            {
+                Level = LogLevel.Info,
+                LoggerName = "A",
+                Message = "hello\n world",
+            };
+
+            Assert.Equal("[\"Info\",[\"hello\\n world\",\"A\"]]", jsonLayout.Render(logEventInfo));
+        }
+
+        [Fact]
+        public void JsonArrayLayoutNestedEmptyArraySkipped()
+        {
+            var jsonLayout = new JsonArrayLayout()
+            {
+                Items =
+                    {
+                        new SimpleLayout("${level}"),
+                        new JsonArrayLayout() { Items = { new JsonLayout() { IncludeEventProperties = true, RenderEmptyObject = false } }, RenderEmptyObject = false },
+                    }
+            };
+
+            var logEventInfo = new LogEventInfo
+            {
+                Level = LogLevel.Info,
+                Message = "hello",
+            };
+
+            Assert.Equal("[\"Info\"]", jsonLayout.Render(logEventInfo));
+        }
     }
 }
