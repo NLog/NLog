@@ -49,6 +49,7 @@ namespace NLog.Targets
         private readonly MruCache<Enum, string> _enumCache = new MruCache<Enum, string>(4000);
 
         private const int MaxJsonLength = 512 * 1024;
+        private const string DateTimeOffsetFormat = "yyyy-MM-dd HH:mm:ss zzz";
 
         private static JsonSerializeOptions DefaultSerializerOptions = new JsonSerializeOptions();
         private static JsonSerializeOptions DefaultExceptionSerializerOptions = new JsonSerializeOptions() { SanitizeDictionaryKeys = true };
@@ -254,7 +255,7 @@ namespace NLog.Targets
             {
                 if (value is DateTimeOffset dateTimeOffset)
                 {
-                    QuoteValue(destination, dateTimeOffset.ToString("yyyy-MM-dd HH:mm:ss zzz", CultureInfo.InvariantCulture));
+                    QuoteValue(destination, dateTimeOffset.ToString(DateTimeOffsetFormat, CultureInfo.InvariantCulture));
                     return true;
                 }
 
@@ -620,25 +621,38 @@ namespace NLog.Targets
                     continue;
                 }
 
-                var jsonEscape = TryGetJsonEscape(chr);
-                if (jsonEscape is null)
+                if (!escapeUnicode && char.IsHighSurrogate(chr) && i + 1 < text.Length && char.IsLowSurrogate(text[i + 1]))
                 {
-                    if (escapeUnicode || !char.IsHighSurrogate(chr) || i + 1 >= text.Length || !char.IsLowSurrogate(text[i + 1]))
-                    {
-                        destination.AppendFormat(CultureInfo.InvariantCulture, "\\u{0:x4}", (int)chr);
-                    }
-                    else
-                    {
-                        // Writes a valid surrogate-pair as-is, since only lone surrogates need escaping.
-                        destination.Append(text[i]);
-                        destination.Append(text[++i]);
-                    }
+                    // Writes a valid surrogate-pair as-is, since only lone surrogates need escaping.
+                    destination.Append(chr);
+                    destination.Append(text[++i]);
+                    continue;
                 }
-                else
-                {
-                    destination.Append(jsonEscape);
-                }
+
+                AppendCharEscape(destination, chr);
             }
+        }
+
+        private static void AppendCharEscape(StringBuilder destination, char chr)
+        {
+            var jsonEscape = TryGetJsonEscape(chr);
+            if (jsonEscape != null)
+            {
+                destination.Append(jsonEscape);
+            }
+            else
+            {
+                destination.Append("\\u");
+                destination.Append(IntToHex((chr >> 12) & 0xF));
+                destination.Append(IntToHex((chr >> 8) & 0xF));
+                destination.Append(IntToHex((chr >> 4) & 0xF));
+                destination.Append(IntToHex(chr & 0xF));
+            }
+        }
+
+        private static char IntToHex(int nibble)
+        {
+            return (char)(nibble < 10 ? ('0' + nibble) : ('a' + (nibble - 10)));
         }
 
         private static string? TryGetJsonEscape(char chr)
@@ -825,7 +839,10 @@ namespace NLog.Targets
             {
                 using var property = BeginProperty(name);
                 _destination.Append('"');
-                AppendCharEscape(_destination, value, _options.EscapeUnicode);
+                if (RequiresJsonEscape(value, _options.EscapeUnicode))
+                    AppendCharEscape(_destination, value);
+                else
+                    _destination.Append(value);
                 _destination.Append('"');
                 property.Complete();
             }
@@ -899,7 +916,7 @@ namespace NLog.Targets
                 using var property = BeginProperty(name);
 #if NETSTANDARD2_1_OR_GREATER || NET
                 Span<char> buffer = stackalloc char[36];
-                if (value.TryFormat(buffer, out int charsWritten, "yyyy-MM-dd HH:mm:ss zzz", CultureInfo.InvariantCulture))
+                if (value.TryFormat(buffer, out int charsWritten, DateTimeOffsetFormat, CultureInfo.InvariantCulture))
                 {
                     _destination.Append('"');
                     _destination.Append(buffer.Slice(0, charsWritten));
@@ -908,7 +925,7 @@ namespace NLog.Targets
                     return;
                 }
 #endif
-                QuoteValue(_destination, value.ToString("yyyy-MM-dd HH:mm:ss zzz", CultureInfo.InvariantCulture));
+                QuoteValue(_destination, value.ToString(DateTimeOffsetFormat, CultureInfo.InvariantCulture));
                 property.Complete();
             }
 
@@ -966,34 +983,6 @@ namespace NLog.Targets
                 }
 
                 property.Complete();
-            }
-
-            private static void AppendCharEscape(StringBuilder destination, char chr, bool escapeUnicode)
-            {
-                if (!RequiresJsonEscape(chr, escapeUnicode))
-                {
-                    destination.Append(chr);
-                    return;
-                }
-
-                var jsonEscape = TryGetJsonEscape(chr);
-                if (jsonEscape != null)
-                {
-                    destination.Append(jsonEscape);
-                }
-                else
-                {
-                    destination.Append("\\u");
-                    destination.Append(IntToHex((chr >> 12) & 0xF));
-                    destination.Append(IntToHex((chr >> 8) & 0xF));
-                    destination.Append(IntToHex((chr >> 4) & 0xF));
-                    destination.Append(IntToHex(chr & 0xF));
-                }
-            }
-
-            private static char IntToHex(int nibble)
-            {
-                return (char)(nibble < 10 ? ('0' + nibble) : ('a' + (nibble - 10)));
             }
 
             private struct JsonPropertyScope : IDisposable

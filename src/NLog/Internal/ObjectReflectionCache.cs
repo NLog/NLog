@@ -523,9 +523,8 @@ namespace NLog.Internal
                 if (fastLookup is null)
                     return;
 
-                for (int i = 0; i < fastLookup.Length; ++i)
+                foreach (var fastProperty in fastLookup)
                 {
-                    var fastProperty = fastLookup[i];
                     if (fastProperty.Name is null)
                         continue;
 
