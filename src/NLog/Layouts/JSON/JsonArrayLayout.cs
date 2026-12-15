@@ -139,7 +139,7 @@ namespace NLog.Layouts
         private bool RenderLayoutJsonValue(LogEventInfo logEvent, Layout layout, StringBuilder sb)
         {
             int beforeValueLength = sb.Length;
-            if (layout is JsonLayout)
+            if (layout is JsonLayout || layout is JsonArrayLayout)
             {
                 layout.Render(logEvent, sb);
             }
