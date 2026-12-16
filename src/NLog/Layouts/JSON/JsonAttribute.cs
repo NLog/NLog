@@ -172,7 +172,12 @@ namespace NLog.Layouts
             if (!Encode)
             {
                 var valueStart = builder.Length;
-                return RenderAppendJsonValue(logEvent, builder, valueStart);
+                if (!RenderAppendJsonValue(logEvent, builder, valueStart))
+                    return false;
+
+                if (builder.Length == valueStart)
+                    builder.Append("null");
+                return true;
             }
 
             var simpleStringValue = _layoutInfo.SimpleStringValue;

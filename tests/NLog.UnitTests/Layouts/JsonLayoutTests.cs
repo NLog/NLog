@@ -261,6 +261,29 @@ namespace NLog.UnitTests.Layouts
         }
 
         [Fact]
+        public void JsonLayoutRenderingAndNotEncodingEmptyAttributeWithIncludeEmptyValue()
+        {
+            var jsonLayout = new JsonLayout()
+            {
+                Attributes =
+                    {
+                        new JsonAttribute("level", "${level}"),
+                        new JsonAttribute("message", "${message}", false) { IncludeEmptyValue = true },
+                        new JsonAttribute("logger", "${logger}"),
+                    }
+            };
+
+            var logEventInfo = new LogEventInfo
+            {
+                Level = LogLevel.Info,
+                LoggerName = "A",
+                Message = string.Empty
+            };
+
+            Assert.Equal("{\"level\":\"Info\",\"message\":null,\"logger\":\"A\"}", jsonLayout.Render(logEventInfo));
+        }
+
+        [Fact]
         public void JsonLayoutRenderingAndEncodingMessageAttribute()
         {
             var jsonLayout = new JsonLayout()
