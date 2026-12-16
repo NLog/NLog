@@ -556,13 +556,11 @@ namespace NLog.Internal
         private static void AppendEnsureDecimalPlace(StringBuilder sb, ReadOnlySpan<char> chars)
         {
             sb.Append(chars);
-            for (int i = chars.Length - 1; i > 0; --i)
+            if (chars.IndexOfAny('.', 'e', 'E') < 0)
             {
-                if (!char.IsDigit(chars[i]))
-                    return;
+                sb.Append('.');
+                sb.Append('0');
             }
-            sb.Append('.');
-            sb.Append('0');
         }
 #endif
 
