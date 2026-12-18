@@ -31,6 +31,7 @@
 // THE POSSIBILITY OF SUCH DAMAGE.
 //
 
+using System;
 using System.Text;
 using NLog.Targets;
 using Xunit;
@@ -333,5 +334,440 @@ namespace NLog.UnitTests.Targets
             new DefaultJsonSerializer(null).SerializeObject(value, sb, options);
             return sb.ToString();
         }
+
+        private enum SampleStatus
+        {
+            Pending = 1,
+            Active = 2,
+        }
+
+        private struct SampleValueStruct
+        {
+            public int Code { get; set; }
+            public double Score { get; set; }
+            public bool Enabled { get; set; }
+        }
+
+        private sealed class AllValueTypesDto
+        {
+            public bool FlagTrue { get; set; }
+            public bool FlagFalse { get; set; }
+            public char PlainChar { get; set; }
+            public char QuoteChar { get; set; }
+            public char ControlChar { get; set; }
+            public char UnicodeChar { get; set; }
+            public byte ByteVal { get; set; }
+            public sbyte SByteVal { get; set; }
+            public short Int16Val { get; set; }
+            public ushort UInt16Val { get; set; }
+            public int Int32Val { get; set; }
+            public uint UInt32Val { get; set; }
+            public long Int64Val { get; set; }
+            public ulong UInt64Val { get; set; }
+            public float FloatWhole { get; set; }
+            public float FloatFrac { get; set; }
+            public float FloatNaN { get; set; }
+            public float FloatInf { get; set; }
+            public double DoubleWhole { get; set; }
+            public double DoubleNegWhole { get; set; }
+            public double DoubleFrac { get; set; }
+            public double DoubleSci { get; set; }
+            public double DoubleNegInf { get; set; }
+            public decimal DecimalWhole { get; set; }
+            public decimal DecimalScaledZero { get; set; }
+            public decimal DecimalLargeWhole { get; set; }
+            public decimal DecimalFrac { get; set; }
+            public DateTime CreatedUtc { get; set; }
+            public DateTime CreatedWholeUnspecified { get; set; }
+            public DateTimeOffset UpdatedAt { get; set; }
+            public TimeSpan Duration { get; set; }
+            public Guid CorrelationId { get; set; }
+            public SampleStatus Status { get; set; }
+            public bool? NullableBoolWithValue { get; set; }
+            public bool? NullableBoolNull { get; set; }
+            public char? NullableCharWithValue { get; set; }
+            public char? NullableCharNull { get; set; }
+            public byte? NullableByteWithValue { get; set; }
+            public byte? NullableByteNull { get; set; }
+            public sbyte? NullableSByteWithValue { get; set; }
+            public sbyte? NullableSByteNull { get; set; }
+            public short? NullableInt16WithValue { get; set; }
+            public short? NullableInt16Null { get; set; }
+            public ushort? NullableUInt16WithValue { get; set; }
+            public ushort? NullableUInt16Null { get; set; }
+            public int? NullableIntWithValue { get; set; }
+            public int? NullableIntNull { get; set; }
+            public uint? NullableUIntWithValue { get; set; }
+            public uint? NullableUIntNull { get; set; }
+            public long? NullableInt64WithValue { get; set; }
+            public long? NullableInt64Null { get; set; }
+            public ulong? NullableUInt64WithValue { get; set; }
+            public ulong? NullableUInt64Null { get; set; }
+            public float? NullableFloatWithValue { get; set; }
+            public float? NullableFloatNull { get; set; }
+            public double? NullableDoubleWithValue { get; set; }
+            public double? NullableDoubleNull { get; set; }
+            public decimal? NullableDecimalWithValue { get; set; }
+            public decimal? NullableDecimalNull { get; set; }
+            public DateTime? NullableDateTimeWithValue { get; set; }
+            public DateTime? NullableDateTimeNull { get; set; }
+            public DateTimeOffset? NullableDateTimeOffsetWithValue { get; set; }
+            public DateTimeOffset? NullableDateTimeOffsetNull { get; set; }
+            public TimeSpan? NullableTimeSpanWithValue { get; set; }
+            public TimeSpan? NullableTimeSpanNull { get; set; }
+            public Guid? NullableGuidWithValue { get; set; }
+            public Guid? NullableGuidNull { get; set; }
+            public SampleStatus? NullableStatusWithValue { get; set; }
+            public SampleStatus? NullableStatusNull { get; set; }
+            public string Label { get; set; }
+            public string NullLabel { get; set; }
+            public IncludedClass Nested { get; set; }
+            public AllValueTypesDto Self { get; set; }
+        }
+
+        private sealed class ThrowingFormattable : System.IFormattable
+        {
+            public string ToString(string format, System.IFormatProvider formatProvider) => throw new System.InvalidOperationException("format boom");
+        }
+
+        private sealed class ThrowingValueTypesDto
+        {
+            public int ThrowingFirst => throw new System.InvalidOperationException("boom");
+            public int Before { get; set; }
+            public int ThrowingInt => throw new System.InvalidOperationException("boom");
+            public DateTime? ThrowingDate => throw new System.InvalidOperationException("boom");
+            public ThrowingFormattable BadFormattable { get; set; } = new ThrowingFormattable();
+            public double After { get; set; }
+        }
+
+        private sealed class UnboxedAllocationSample
+        {
+            public System.DateTime Created { get; set; }
+            public bool Valid { get; set; }
+            public char Grade { get; set; }
+            public byte Retries { get; set; }
+            public short Delta { get; set; }
+            public ushort Port { get; set; }
+            public int Count { get; set; }
+            public uint Flags { get; set; }
+            public long Total { get; set; }
+            public ulong Mask { get; set; }
+            public float Ratio { get; set; }
+            public double Amount { get; set; }
+            public decimal Price { get; set; }
+            public System.DateTimeOffset Timestamp { get; set; }
+            public System.TimeSpan Elapsed { get; set; }
+            public System.Guid RequestId { get; set; }
+            public int? OptionalCount { get; set; }
+            public int? MissingCount { get; set; }
+        }
+
+        private static AllValueTypesDto CreateAllValueTypesSample()
+        {
+            var dto = new AllValueTypesDto
+            {
+                FlagTrue = true,
+                FlagFalse = false,
+                PlainChar = 'Z',
+                QuoteChar = '"',
+                ControlChar = (char)0x1f,
+                UnicodeChar = '\u00a9',
+                ByteVal = 250,
+                SByteVal = -120,
+                Int16Val = -32000,
+                UInt16Val = 65000,
+                Int32Val = -123456789,
+                UInt32Val = 4000000000U,
+                Int64Val = -9000000000000L,
+                UInt64Val = 18000000000000000000UL,
+                FloatWhole = 1f,
+                FloatFrac = 1.5f,
+                FloatNaN = float.NaN,
+                FloatInf = float.PositiveInfinity,
+                DoubleWhole = 0d,
+                DoubleNegWhole = -5d,
+                DoubleFrac = 3.14159265d,
+                DoubleSci = 5e30d,
+                DoubleNegInf = double.NegativeInfinity,
+                DecimalWhole = 42m,
+                DecimalScaledZero = 1.00m,
+                DecimalLargeWhole = 5000000000m,
+                DecimalFrac = 19.95m,
+                CreatedUtc = new System.DateTime(2026, 11, 18, 17, 51, 39, 123, System.DateTimeKind.Utc),
+                CreatedWholeUnspecified = new System.DateTime(2026, 11, 18, 17, 51, 39, System.DateTimeKind.Unspecified),
+                UpdatedAt = new System.DateTimeOffset(2026, 11, 18, 19, 51, 39, System.TimeSpan.FromHours(2)),
+                Duration = new System.TimeSpan(1, 2, 3, 4, 500),
+                CorrelationId = new System.Guid("01234567-89ab-cdef-0123-456789abcdef"),
+                Status = SampleStatus.Active,
+                NullableBoolWithValue = false,
+                NullableBoolNull = null,
+                NullableCharWithValue = 'Q',
+                NullableCharNull = null,
+                NullableByteWithValue = 12,
+                NullableByteNull = null,
+                NullableSByteWithValue = -12,
+                NullableSByteNull = null,
+                NullableInt16WithValue = -1234,
+                NullableInt16Null = null,
+                NullableUInt16WithValue = 1234,
+                NullableUInt16Null = null,
+                NullableIntWithValue = 77,
+                NullableIntNull = null,
+                NullableUIntWithValue = 88U,
+                NullableUIntNull = null,
+                NullableInt64WithValue = -9999999999L,
+                NullableInt64Null = null,
+                NullableUInt64WithValue = 9999999999UL,
+                NullableUInt64Null = null,
+                NullableFloatWithValue = 2.25f,
+                NullableFloatNull = null,
+                NullableDoubleWithValue = 6.5d,
+                NullableDoubleNull = null,
+                NullableDecimalWithValue = 12.34m,
+                NullableDecimalNull = null,
+                NullableDateTimeWithValue = new System.DateTime(2026, 12, 1, 8, 30, 0, System.DateTimeKind.Utc),
+                NullableDateTimeNull = null,
+                NullableDateTimeOffsetWithValue = new System.DateTimeOffset(2026, 12, 1, 10, 30, 0, System.TimeSpan.FromHours(-5)),
+                NullableDateTimeOffsetNull = null,
+                NullableTimeSpanWithValue = System.TimeSpan.FromMinutes(90),
+                NullableTimeSpanNull = null,
+                NullableGuidWithValue = new System.Guid("fedcba98-7654-3210-fedc-ba9876543210"),
+                NullableGuidNull = null,
+                NullableStatusWithValue = SampleStatus.Pending,
+                NullableStatusNull = null,
+                Label = "hello \"world\"",
+                NullLabel = null,
+                Nested = new IncludedClass { IncludedString = "inner" },
+            };
+            dto.Self = dto;
+            return dto;
+        }
+
+        [Theory]
+        [InlineData(true, false, false)]
+        [InlineData(false, false, false)]
+        [InlineData(true, true, false)]
+        [InlineData(true, false, true)]
+        public void FastPropertyVisitor_AllValueTypes_MatchesInitialReflectionOutput(bool suppressSpaces, bool escapeUnicode, bool enumAsInteger)
+        {
+            var sample = CreateAllValueTypesSample();
+            var options = new JsonSerializeOptions
+            {
+                SuppressSpaces = suppressSpaces,
+                EscapeUnicode = escapeUnicode,
+                EnumAsInteger = enumAsInteger,
+            };
+
+            var culture = System.Threading.Thread.CurrentThread.CurrentCulture;
+            try
+            {
+                System.Threading.Thread.CurrentThread.CurrentCulture = new System.Globalization.CultureInfo("fr-FR");
+
+                // First call on a fresh serializer uses PropertyInfo reflection; second call uses FastPropertyLookup + PropertyValueExtractor
+                var jsonSerializer = new DefaultJsonSerializer(null);
+                var firstPass = new StringBuilder();
+                jsonSerializer.SerializeObject(sample, firstPass, options);
+
+                var secondPass = new StringBuilder();
+                jsonSerializer.SerializeObject(sample, secondPass, options);
+
+                var secondJson = secondPass.ToString();
+                var sep = suppressSpaces ? "," : ", ";
+                var expectedUnicodeChar = escapeUnicode ? "\\u00a9" : "\u00a9";
+                var expectedStatus = enumAsInteger ? "2" : "\"Active\"";
+                var expectedNullableStatus = enumAsInteger ? "1" : "\"Pending\"";
+                var expectedJson = "{" + string.Join(sep, new[]
+                {
+                    "\"FlagTrue\":true",
+                    "\"FlagFalse\":false",
+                    "\"PlainChar\":\"Z\"",
+                    "\"QuoteChar\":\"\\\"\"",
+                    "\"ControlChar\":\"\\u001f\"",
+                    $"\"UnicodeChar\":\"{expectedUnicodeChar}\"",
+                    "\"ByteVal\":250",
+                    "\"SByteVal\":-120",
+                    "\"Int16Val\":-32000",
+                    "\"UInt16Val\":65000",
+                    "\"Int32Val\":-123456789",
+                    "\"UInt32Val\":4000000000",
+                    "\"Int64Val\":-9000000000000",
+                    "\"UInt64Val\":18000000000000000000",
+                    "\"FloatWhole\":1.0",
+                    "\"FloatFrac\":1.5",
+                    "\"FloatNaN\":\"NaN\"",
+                    "\"FloatInf\":\"Infinity\"",
+                    "\"DoubleWhole\":0.0",
+                    "\"DoubleNegWhole\":-5.0",
+                    "\"DoubleFrac\":3.14159265",
+                    "\"DoubleSci\":5E+30",
+                    "\"DoubleNegInf\":\"-Infinity\"",
+                    "\"DecimalWhole\":42.0",
+#if NETFRAMEWORK
+                    "\"DecimalScaledZero\":1.0",
+#else
+                    "\"DecimalScaledZero\":1.00",
+#endif
+                    "\"DecimalLargeWhole\":5000000000.0",
+                    "\"DecimalFrac\":19.95",
+                    "\"CreatedUtc\":\"2026-11-18T17:51:39.123Z\"",
+                    "\"CreatedWholeUnspecified\":\"2026-11-18T17:51:39Z\"",
+                    "\"UpdatedAt\":\"2026-11-18 19:51:39 +02:00\"",
+                    "\"Duration\":\"1.02:03:04.5000000\"",
+                    "\"CorrelationId\":\"01234567-89ab-cdef-0123-456789abcdef\"",
+                    $"\"Status\":{expectedStatus}",
+                    "\"NullableBoolWithValue\":false",
+                    "\"NullableCharWithValue\":\"Q\"",
+                    "\"NullableByteWithValue\":12",
+                    "\"NullableSByteWithValue\":-12",
+                    "\"NullableInt16WithValue\":-1234",
+                    "\"NullableUInt16WithValue\":1234",
+                    "\"NullableIntWithValue\":77",
+                    "\"NullableUIntWithValue\":88",
+                    "\"NullableInt64WithValue\":-9999999999",
+                    "\"NullableUInt64WithValue\":9999999999",
+                    "\"NullableFloatWithValue\":2.25",
+                    "\"NullableDoubleWithValue\":6.5",
+                    "\"NullableDecimalWithValue\":12.34",
+                    "\"NullableDateTimeWithValue\":\"2026-12-01T08:30:00Z\"",
+                    "\"NullableDateTimeOffsetWithValue\":\"2026-12-01 10:30:00 -05:00\"",
+                    "\"NullableTimeSpanWithValue\":\"01:30:00\"",
+                    "\"NullableGuidWithValue\":\"fedcba98-7654-3210-fedc-ba9876543210\"",
+                    $"\"NullableStatusWithValue\":{expectedNullableStatus}",
+                    "\"Label\":\"hello \\\"world\\\"\"",
+                    "\"Nested\":{\"IncludedString\":\"inner\"}",
+                }) + "}";
+
+                Assert.Equal(expectedJson, firstPass.ToString());
+                Assert.Equal(expectedJson, secondJson);
+            }
+            finally
+            {
+                System.Threading.Thread.CurrentThread.CurrentCulture = culture;
+            }
+        }
+
+        [Fact]
+        public void FastPropertyVisitor_ThrowingValueTypeGetters_SkipsOnlyThrowingProperties()
+        {
+            var sample = new ThrowingValueTypesDto { Before = 10, After = 2.5 };
+            var jsonSerializer = new DefaultJsonSerializer(null);
+            var options = new JsonSerializeOptions();
+
+            var firstPass = new StringBuilder();
+            jsonSerializer.SerializeObject(sample, firstPass, options);
+
+            var secondPass = new StringBuilder();
+            jsonSerializer.SerializeObject(sample, secondPass, options);
+
+            Assert.Equal(@"{""Before"":10,""After"":2.5}", firstPass.ToString());
+            Assert.Equal(@"{""Before"":10,""After"":2.5}", secondPass.ToString());
+        }
+
+        [Fact]
+        public void FastPropertyVisitor_StructWithProperties_SerializesConsistentlyAcrossCalls()
+        {
+            var sample = new SampleValueStruct { Code = 200, Score = 99.0, Enabled = true };
+            var jsonSerializer = new DefaultJsonSerializer(null);
+            var options = new JsonSerializeOptions();
+
+            var firstPass = new StringBuilder();
+            jsonSerializer.SerializeObject(sample, firstPass, options);
+
+            var secondPass = new StringBuilder();
+            jsonSerializer.SerializeObject(sample, secondPass, options);
+
+            Assert.Equal(@"{""Code"":200,""Score"":99.0,""Enabled"":true}", firstPass.ToString());
+            Assert.Equal(firstPass.ToString(), secondPass.ToString());
+        }
+
+        [Fact]
+        public void ObjectReflectionCache_FastPropertyExtractor_PreservesBoxedRuntimeTypesForObjectPath()
+        {
+            var cache = new NLog.Internal.ObjectReflectionCache(LogManager.LogFactory.ServiceRepository);
+            var sample = CreateAllValueTypesSample();
+
+            // Populate FastLookup
+            _ = cache.LookupObjectProperties(sample);
+            _ = cache.LookupObjectProperties(sample);
+
+            Assert.True(cache.TryGetObjectProperty(sample, new[] { nameof(AllValueTypesDto.ByteVal) }, out var byteObj));
+            Assert.IsType<byte>(byteObj);
+            Assert.Equal((byte)250, byteObj);
+
+            Assert.True(cache.TryGetObjectProperty(sample, new[] { nameof(AllValueTypesDto.Int16Val) }, out var shortObj));
+            Assert.IsType<short>(shortObj);
+            Assert.Equal((short)-32000, shortObj);
+
+            Assert.True(cache.TryGetObjectProperty(sample, new[] { nameof(AllValueTypesDto.FlagTrue) }, out var boolObj));
+            Assert.IsType<bool>(boolObj);
+            Assert.True((bool)boolObj);
+        }
+
+#if NET
+        private sealed class ReferenceOnlySample
+        {
+            public string Label { get; set; }
+        }
+
+        [Fact]
+        public void FastPropertyVisitor_CommonValueTypeProperties_DoesNotBoxProperties()
+        {
+            var baselineSample = new ReferenceOnlySample { Label = "ok" };
+            var sample = new UnboxedAllocationSample
+            {
+                Created = new System.DateTime(2026, 11, 18, 17, 51, 39, System.DateTimeKind.Utc),
+                Valid = true,
+                Grade = 'A',
+                Retries = 3,
+                Delta = -12,
+                Port = 8080,
+                Count = 42,
+                Flags = 7U,
+                Total = 9876543210L,
+                Mask = 12345678901234UL,
+                Ratio = 1.25f,
+                Amount = 1.4d,
+                Price = 19.99m,
+                Timestamp = new System.DateTimeOffset(2026, 11, 18, 17, 51, 39, System.TimeSpan.Zero),
+                Elapsed = System.TimeSpan.FromMilliseconds(1250),
+                RequestId = new System.Guid("01234567-89ab-cdef-0123-456789abcdef"),
+                OptionalCount = 9,
+                MissingCount = null,
+            };
+
+            var jsonSerializer = new DefaultJsonSerializer(null);
+            var options = new JsonSerializeOptions();
+            var sb = new StringBuilder(512);
+
+            // Warm up reflection cache, FastPropertyLookup delegates, and JIT for both types
+            for (int i = 0; i < 3; ++i)
+            {
+                sb.Clear();
+                jsonSerializer.SerializeObject(baselineSample, sb, options);
+                sb.Clear();
+                jsonSerializer.SerializeObject(sample, sb, options);
+            }
+
+            long baselineAllocated = long.MaxValue;
+            long sampleAllocated = long.MaxValue;
+            for (int i = 0; i < 3; ++i)
+            {
+                sb.Clear();
+                long beforeBaseline = System.GC.GetAllocatedBytesForCurrentThread();
+                jsonSerializer.SerializeObject(baselineSample, sb, options);
+                baselineAllocated = System.Math.Min(baselineAllocated, System.GC.GetAllocatedBytesForCurrentThread() - beforeBaseline);
+
+                sb.Clear();
+                long beforeSample = System.GC.GetAllocatedBytesForCurrentThread();
+                jsonSerializer.SerializeObject(sample, sb, options);
+                sampleAllocated = System.Math.Min(sampleAllocated, System.GC.GetAllocatedBytesForCurrentThread() - beforeSample);
+            }
+
+            Assert.True(sampleAllocated <= baselineAllocated, $"Expected zero boxing allocations beyond baseline ({baselineAllocated} bytes), but allocated {sampleAllocated} bytes.");
+            Assert.Contains(@"""Amount"":1.4", sb.ToString());
+            Assert.Contains(@"""Price"":19.99", sb.ToString());
+            Assert.DoesNotContain("MissingCount", sb.ToString());
+        }
+#endif
     }
 }

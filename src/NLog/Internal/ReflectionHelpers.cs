@@ -93,6 +93,37 @@ namespace NLog.Internal
             return CompileLateBoundMethod(methodInfo);
         }
 
+        public static Func<object, TProperty>? TryCreatePropertyGetter<TProperty>(MethodInfo getterMethod)
+        {
+#if NETSTANDARD2_1_OR_GREATER || NET
+            if (!System.Runtime.CompilerServices.RuntimeFeature.IsDynamicCodeSupported)
+            {
+                return null;
+            }
+#endif
+            if (getterMethod.DeclaringType is null)
+            {
+                return null;
+            }
+
+            try
+            {
+                var instanceParameter = Expression.Parameter(typeof(object), "instance");
+                var instanceCast = getterMethod.IsStatic ? null : Expression.Convert(instanceParameter, getterMethod.DeclaringType);
+                Expression methodCall = Expression.Call(instanceCast, getterMethod);
+                if (methodCall.Type != typeof(TProperty))
+                {
+                    methodCall = Expression.Convert(methodCall, typeof(TProperty));
+                }
+
+                return Expression.Lambda<Func<object, TProperty>>(methodCall, instanceParameter).Compile();
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
         private static LateBoundMethod CompileLateBoundMethod(MethodInfo methodInfo)
         {
             var instanceParameter = Expression.Parameter(typeof(object), "instance");
