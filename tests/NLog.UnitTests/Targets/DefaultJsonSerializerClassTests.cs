@@ -378,14 +378,43 @@ namespace NLog.UnitTests.Targets
             public decimal DecimalLargeWhole { get; set; }
             public decimal DecimalFrac { get; set; }
             public DateTime CreatedUtc { get; set; }
+            public DateTime CreatedWholeUnspecified { get; set; }
             public DateTimeOffset UpdatedAt { get; set; }
             public TimeSpan Duration { get; set; }
             public Guid CorrelationId { get; set; }
             public SampleStatus Status { get; set; }
-            public int? NullableIntWithValue { get; set; }
-            public int? NullableIntNull { get; set; }
             public bool? NullableBoolWithValue { get; set; }
             public bool? NullableBoolNull { get; set; }
+            public char? NullableCharWithValue { get; set; }
+            public char? NullableCharNull { get; set; }
+            public byte? NullableByteWithValue { get; set; }
+            public byte? NullableByteNull { get; set; }
+            public sbyte? NullableSByteWithValue { get; set; }
+            public sbyte? NullableSByteNull { get; set; }
+            public short? NullableInt16WithValue { get; set; }
+            public short? NullableInt16Null { get; set; }
+            public ushort? NullableUInt16WithValue { get; set; }
+            public ushort? NullableUInt16Null { get; set; }
+            public int? NullableIntWithValue { get; set; }
+            public int? NullableIntNull { get; set; }
+            public uint? NullableUIntWithValue { get; set; }
+            public uint? NullableUIntNull { get; set; }
+            public long? NullableInt64WithValue { get; set; }
+            public long? NullableInt64Null { get; set; }
+            public ulong? NullableUInt64WithValue { get; set; }
+            public ulong? NullableUInt64Null { get; set; }
+            public float? NullableFloatWithValue { get; set; }
+            public float? NullableFloatNull { get; set; }
+            public double? NullableDoubleWithValue { get; set; }
+            public double? NullableDoubleNull { get; set; }
+            public decimal? NullableDecimalWithValue { get; set; }
+            public decimal? NullableDecimalNull { get; set; }
+            public DateTime? NullableDateTimeWithValue { get; set; }
+            public DateTime? NullableDateTimeNull { get; set; }
+            public DateTimeOffset? NullableDateTimeOffsetWithValue { get; set; }
+            public DateTimeOffset? NullableDateTimeOffsetNull { get; set; }
+            public TimeSpan? NullableTimeSpanWithValue { get; set; }
+            public TimeSpan? NullableTimeSpanNull { get; set; }
             public Guid? NullableGuidWithValue { get; set; }
             public Guid? NullableGuidNull { get; set; }
             public SampleStatus? NullableStatusWithValue { get; set; }
@@ -465,14 +494,43 @@ namespace NLog.UnitTests.Targets
                 DecimalLargeWhole = 5000000000m,
                 DecimalFrac = 19.95m,
                 CreatedUtc = new System.DateTime(2026, 11, 18, 17, 51, 39, 123, System.DateTimeKind.Utc),
+                CreatedWholeUnspecified = new System.DateTime(2026, 11, 18, 17, 51, 39, System.DateTimeKind.Unspecified),
                 UpdatedAt = new System.DateTimeOffset(2026, 11, 18, 19, 51, 39, System.TimeSpan.FromHours(2)),
                 Duration = new System.TimeSpan(1, 2, 3, 4, 500),
                 CorrelationId = new System.Guid("01234567-89ab-cdef-0123-456789abcdef"),
                 Status = SampleStatus.Active,
-                NullableIntWithValue = 77,
-                NullableIntNull = null,
                 NullableBoolWithValue = false,
                 NullableBoolNull = null,
+                NullableCharWithValue = 'Q',
+                NullableCharNull = null,
+                NullableByteWithValue = 12,
+                NullableByteNull = null,
+                NullableSByteWithValue = -12,
+                NullableSByteNull = null,
+                NullableInt16WithValue = -1234,
+                NullableInt16Null = null,
+                NullableUInt16WithValue = 1234,
+                NullableUInt16Null = null,
+                NullableIntWithValue = 77,
+                NullableIntNull = null,
+                NullableUIntWithValue = 88U,
+                NullableUIntNull = null,
+                NullableInt64WithValue = -9999999999L,
+                NullableInt64Null = null,
+                NullableUInt64WithValue = 9999999999UL,
+                NullableUInt64Null = null,
+                NullableFloatWithValue = 2.25f,
+                NullableFloatNull = null,
+                NullableDoubleWithValue = 6.5d,
+                NullableDoubleNull = null,
+                NullableDecimalWithValue = 12.34m,
+                NullableDecimalNull = null,
+                NullableDateTimeWithValue = new System.DateTime(2026, 12, 1, 8, 30, 0, System.DateTimeKind.Utc),
+                NullableDateTimeNull = null,
+                NullableDateTimeOffsetWithValue = new System.DateTimeOffset(2026, 12, 1, 10, 30, 0, System.TimeSpan.FromHours(-5)),
+                NullableDateTimeOffsetNull = null,
+                NullableTimeSpanWithValue = System.TimeSpan.FromMinutes(90),
+                NullableTimeSpanNull = null,
                 NullableGuidWithValue = new System.Guid("fedcba98-7654-3210-fedc-ba9876543210"),
                 NullableGuidNull = null,
                 NullableStatusWithValue = SampleStatus.Pending,
@@ -513,15 +571,74 @@ namespace NLog.UnitTests.Targets
                 var secondPass = new StringBuilder();
                 jsonSerializer.SerializeObject(sample, secondPass, options);
 
-                Assert.Equal(firstPass.ToString(), secondPass.ToString());
-                Assert.DoesNotContain("NullableIntNull", secondPass.ToString());
-                Assert.DoesNotContain("NullableBoolNull", secondPass.ToString());
-                Assert.DoesNotContain("NullableGuidNull", secondPass.ToString());
-                Assert.DoesNotContain("NullableStatusNull", secondPass.ToString());
-                Assert.DoesNotContain("NullLabel", secondPass.ToString());
-                Assert.DoesNotContain("\"Self\":", secondPass.ToString());
-                Assert.Contains(enumAsInteger ? "\"Status\":2" : "\"Status\":\"Active\"", secondPass.ToString());
-                Assert.Contains(escapeUnicode ? "\"UnicodeChar\":\"\\u00a9\"" : "\"UnicodeChar\":\"\u00a9\"", secondPass.ToString());
+                var secondJson = secondPass.ToString();
+                var sep = suppressSpaces ? "," : ", ";
+                var expectedUnicodeChar = escapeUnicode ? "\\u00a9" : "\u00a9";
+                var expectedStatus = enumAsInteger ? "2" : "\"Active\"";
+                var expectedNullableStatus = enumAsInteger ? "1" : "\"Pending\"";
+                var expectedJson = "{" + string.Join(sep, new[]
+                {
+                    "\"FlagTrue\":true",
+                    "\"FlagFalse\":false",
+                    "\"PlainChar\":\"Z\"",
+                    "\"QuoteChar\":\"\\\"\"",
+                    "\"ControlChar\":\"\\u001f\"",
+                    $"\"UnicodeChar\":\"{expectedUnicodeChar}\"",
+                    "\"ByteVal\":250",
+                    "\"SByteVal\":-120",
+                    "\"Int16Val\":-32000",
+                    "\"UInt16Val\":65000",
+                    "\"Int32Val\":-123456789",
+                    "\"UInt32Val\":4000000000",
+                    "\"Int64Val\":-9000000000000",
+                    "\"UInt64Val\":18000000000000000000",
+                    "\"FloatWhole\":1.0",
+                    "\"FloatFrac\":1.5",
+                    "\"FloatNaN\":\"NaN\"",
+                    "\"FloatInf\":\"Infinity\"",
+                    "\"DoubleWhole\":0.0",
+                    "\"DoubleNegWhole\":-5.0",
+                    "\"DoubleFrac\":3.14159265",
+                    "\"DoubleSci\":5E+30",
+                    "\"DoubleNegInf\":\"-Infinity\"",
+                    "\"DecimalWhole\":42.0",
+#if NETFRAMEWORK
+                    "\"DecimalScaledZero\":1.0",
+#else
+                    "\"DecimalScaledZero\":1.00",
+#endif
+                    "\"DecimalLargeWhole\":5000000000.0",
+                    "\"DecimalFrac\":19.95",
+                    "\"CreatedUtc\":\"2026-11-18T17:51:39.123Z\"",
+                    "\"CreatedWholeUnspecified\":\"2026-11-18T17:51:39Z\"",
+                    "\"UpdatedAt\":\"2026-11-18 19:51:39 +02:00\"",
+                    "\"Duration\":\"1.02:03:04.5000000\"",
+                    "\"CorrelationId\":\"01234567-89ab-cdef-0123-456789abcdef\"",
+                    $"\"Status\":{expectedStatus}",
+                    "\"NullableBoolWithValue\":false",
+                    "\"NullableCharWithValue\":\"Q\"",
+                    "\"NullableByteWithValue\":12",
+                    "\"NullableSByteWithValue\":-12",
+                    "\"NullableInt16WithValue\":-1234",
+                    "\"NullableUInt16WithValue\":1234",
+                    "\"NullableIntWithValue\":77",
+                    "\"NullableUIntWithValue\":88",
+                    "\"NullableInt64WithValue\":-9999999999",
+                    "\"NullableUInt64WithValue\":9999999999",
+                    "\"NullableFloatWithValue\":2.25",
+                    "\"NullableDoubleWithValue\":6.5",
+                    "\"NullableDecimalWithValue\":12.34",
+                    "\"NullableDateTimeWithValue\":\"2026-12-01T08:30:00Z\"",
+                    "\"NullableDateTimeOffsetWithValue\":\"2026-12-01 10:30:00 -05:00\"",
+                    "\"NullableTimeSpanWithValue\":\"01:30:00\"",
+                    "\"NullableGuidWithValue\":\"fedcba98-7654-3210-fedc-ba9876543210\"",
+                    $"\"NullableStatusWithValue\":{expectedNullableStatus}",
+                    "\"Label\":\"hello \\\"world\\\"\"",
+                    "\"Nested\":{\"IncludedString\":\"inner\"}",
+                }) + "}";
+
+                Assert.Equal(expectedJson, firstPass.ToString());
+                Assert.Equal(expectedJson, secondJson);
             }
             finally
             {

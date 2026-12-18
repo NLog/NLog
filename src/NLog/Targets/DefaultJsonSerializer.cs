@@ -49,6 +49,7 @@ namespace NLog.Targets
         private readonly MruCache<Enum, string> _enumCache = new MruCache<Enum, string>(4000);
 
         private const int MaxJsonLength = 512 * 1024;
+        private const string DateTimeFormat = "yyyy-MM-ddTHH:mm:ss.FFFFFFFK";
         private const string DateTimeOffsetFormat = "yyyy-MM-dd HH:mm:ss zzz";
 
         private static JsonSerializeOptions DefaultSerializerOptions = new JsonSerializeOptions();
@@ -255,7 +256,7 @@ namespace NLog.Targets
             {
                 if (value is DateTimeOffset dateTimeOffset)
                 {
-                    QuoteValue(destination, dateTimeOffset.ToString(DateTimeOffsetFormat, CultureInfo.InvariantCulture));
+                    SerializeDateTimeOffsetValue(dateTimeOffset, destination);
                     return true;
                 }
 
@@ -463,9 +464,7 @@ namespace NLog.Targets
             }
             else if (objTypeCode == TypeCode.DateTime)
             {
-                destination.Append('"');
-                destination.AppendXmlDateTimeUtcRoundTrip(value.ToDateTime(CultureInfo.InvariantCulture));
-                destination.Append('"');
+                SerializeDateTimeValue(value.ToDateTime(CultureInfo.InvariantCulture), destination);
             }
             else if (IsNumericTypeCode(objTypeCode, true) && SkipQuotes(value, objTypeCode))
             {
@@ -492,6 +491,43 @@ namespace NLog.Targets
             destination.AppendNumericInvariant(value, objTypeCode);
             if (forceToString)
                 destination.Append('"');
+        }
+
+        private static void SerializeDateTimeValue(DateTime value, StringBuilder destination)
+        {
+#if NETSTANDARD2_1_OR_GREATER || NET
+            if (value.Kind == DateTimeKind.Unspecified)
+                value = new DateTime(value.Ticks, DateTimeKind.Utc);
+            else
+                value = value.ToUniversalTime();
+
+            Span<char> buffer = stackalloc char[32];
+            if (value.TryFormat(buffer, out int charsWritten, DateTimeFormat, CultureInfo.InvariantCulture))
+            {
+                destination.Append('"');
+                destination.Append(buffer.Slice(0, charsWritten));
+                destination.Append('"');
+                return;
+            }
+#endif
+            destination.Append('"');
+            destination.AppendXmlDateTimeUtcRoundTrip(value);
+            destination.Append('"');
+        }
+
+        private static void SerializeDateTimeOffsetValue(DateTimeOffset value, StringBuilder destination)
+        {
+#if NETSTANDARD2_1_OR_GREATER || NET
+            Span<char> buffer = stackalloc char[36];
+            if (value.TryFormat(buffer, out int charsWritten, DateTimeOffsetFormat, CultureInfo.InvariantCulture))
+            {
+                destination.Append('"');
+                destination.Append(buffer.Slice(0, charsWritten));
+                destination.Append('"');
+                return;
+            }
+#endif
+            QuoteValue(destination, value.ToString(DateTimeOffsetFormat, CultureInfo.InvariantCulture));
         }
 
         private static string QuoteValue(string value)
@@ -905,27 +941,14 @@ namespace NLog.Targets
             public void VisitDateTime(string name, DateTime value)
             {
                 using var property = BeginProperty(name);
-                _destination.Append('"');
-                _destination.AppendXmlDateTimeUtcRoundTrip(value);
-                _destination.Append('"');
+                SerializeDateTimeValue(value, _destination);
                 property.Complete();
             }
 
             public void VisitDateTimeOffset(string name, DateTimeOffset value)
             {
                 using var property = BeginProperty(name);
-#if NETSTANDARD2_1_OR_GREATER || NET
-                Span<char> buffer = stackalloc char[36];
-                if (value.TryFormat(buffer, out int charsWritten, DateTimeOffsetFormat, CultureInfo.InvariantCulture))
-                {
-                    _destination.Append('"');
-                    _destination.Append(buffer.Slice(0, charsWritten));
-                    _destination.Append('"');
-                    property.Complete();
-                    return;
-                }
-#endif
-                QuoteValue(_destination, value.ToString(DateTimeOffsetFormat, CultureInfo.InvariantCulture));
+                SerializeDateTimeOffsetValue(value, _destination);
                 property.Complete();
             }
 
