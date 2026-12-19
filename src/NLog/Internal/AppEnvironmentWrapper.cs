@@ -364,7 +364,15 @@ namespace NLog.Internal.Fakeables
             {
                 var processName = LookupCurrentProcessName();
                 if (!string.IsNullOrEmpty(processName))
+                {
+                    if (string.Equals(processName, "dotnet", StringComparison.OrdinalIgnoreCase))
+                    {
+                        var appDomainFriendlyName = LookupAppDomainFriendlyName();
+                        if (!string.IsNullOrEmpty(appDomainFriendlyName))
+                            return appDomainFriendlyName;
+                    }
                     return processName;
+                }
 
                 var currentProcessFilePath = LookupCurrentProcessFilePathWithFallback();
                 if (!string.IsNullOrEmpty(currentProcessFilePath))
