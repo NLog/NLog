@@ -544,7 +544,7 @@ namespace NLog.Layouts
                 return;
             }
 
-            using (new SingleItemOptimizedHashSet<object>.SingleItemScopedInsert(propertyValue, ref objectsInPath, false))
+            using (new SingleItemOptimizedHashSet<object>.SingleItemScopedInsert(propertyValue, ref objectsInPath, true))
             {
                 bool isFirstChild = beginJsonMessage;
                 foreach (var objectProperty in objectPropertyList)

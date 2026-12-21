@@ -59,9 +59,11 @@ namespace NLog.Internal
             /// </summary>
             /// <param name="singleItem">Item to insert in scope</param>
             /// <param name="existing">Existing hashset to update</param>
-            /// <param name="forceHashSet">Force allocation of real hashset-container</param>
+            /// <param name="forceHashSet">Force allocation of HashSet that will remove item on dispose</param>
             public SingleItemScopedInsert(T singleItem, ref SingleItemOptimizedHashSet<T> existing, bool forceHashSet)
             {
+                System.Diagnostics.Debug.Assert(!existing.Contains(singleItem));
+
                 _singleItem = singleItem;
                 if (existing._hashset != null)
                 {
@@ -83,10 +85,7 @@ namespace NLog.Internal
 
             public void Dispose()
             {
-                if (_hashset != null)
-                {
-                    _hashset.Remove(_singleItem);
-                }
+                _hashset?.Remove(_singleItem);
             }
         }
 
