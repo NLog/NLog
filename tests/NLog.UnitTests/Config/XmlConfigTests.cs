@@ -500,6 +500,8 @@ namespace NLog.UnitTests.Config
         [Theory]
         [InlineData("<?xml version=\"1.0\" encoding=\"iso-8859-1\"?>", "iso-8859-1")]
         [InlineData("<?xml version='1.0' encoding='ISO-8859-1' standalone='yes' ?>", "iso-8859-1")]
+        [InlineData("<?xml\r\n\tversion=\"1.0\"\r\n\tencoding=\"iso-8859-1\"?>", "iso-8859-1")]
+        [InlineData("<?xml version=\"1.0\" encoding=\"us-ascii\"?>", "utf-8")]
         [InlineData("<?xml version=\"1.0\" encoding=\"utf-8\"?>", "utf-8")]
         [InlineData("<?xml version=\"1.0\" encoding=\"utf-16\"?>", "utf-8")]
         [InlineData("<?xml version=\"1.0\" encoding=\"utf-16\"?>", "utf-16")]

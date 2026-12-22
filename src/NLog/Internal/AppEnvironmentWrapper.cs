@@ -134,7 +134,8 @@ namespace NLog.Internal.Fakeables
 
             // The XML declaration must be the very first characters, so files with byte-order-mark are skipped
             var header = Encoding.ASCII.GetString(buffer, 0, length);
-            var headerLength = header.StartsWith("<?xml ", StringComparison.Ordinal) ? header.IndexOf("?>", StringComparison.Ordinal) : -1;
+            var hasXmlDeclaration = header.StartsWith("<?xml", StringComparison.Ordinal) && header.Length > 5 && char.IsWhiteSpace(header[5]);
+            var headerLength = hasXmlDeclaration ? header.IndexOf("?>", StringComparison.Ordinal) : -1;
             if (headerLength < 0)
                 return null;
 
@@ -151,6 +152,9 @@ namespace NLog.Internal.Fakeables
 
                 // Ignore encodings that cannot match the bytes just read, ex. "utf-16" for a file saved as utf-8
                 var encoding = Encoding.GetEncoding(encodingName);
+                if (encoding.CodePage == Encoding.ASCII.CodePage)
+                    return null;    // UTF-8 reads the same characters, and also handles any non-ASCII characters
+
                 return encoding.GetString(buffer, 0, header.Length) == header ? encoding : null;
             }
             catch (XmlParserException)
