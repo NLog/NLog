@@ -81,14 +81,14 @@ namespace NLog.LayoutRenderers
         /// first parameter is <see cref="AppDomain.Id"/> and second is <see cref="AppDomain.FriendlyName"/>
         /// </summary>
         /// <remarks>
-        /// Default: <c>Long</c> . How alias names are mapped:
+        /// Default: <c>Friendly</c> . How alias names are mapped:
         /// <code>Short = {0:00}</code>
         /// <code>Long = {0:0000}:{1}</code>
         /// <code>Friendly = {1}</code>
         /// </remarks>
         /// <docgen category='Layout Options' order='10' />
         [DefaultParameter]
-        public string Format { get; set; } = LongFormatCode;
+        public string Format { get; set; } = FriendlyFormatCode;
 
         /// <inheritdoc/>
         protected override void InitializeLayoutRenderer()
