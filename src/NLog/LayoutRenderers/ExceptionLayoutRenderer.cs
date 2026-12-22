@@ -306,7 +306,7 @@ namespace NLog.LayoutRenderers
             var asyncException = primaryException.Flatten();
             if (asyncException.InnerExceptions != null)
             {
-                for (int i = 0; i < asyncException.InnerExceptions.Count && currentLevel < MaxInnerExceptionLevel; i++, currentLevel++)
+                for (int i = 0; i < asyncException.InnerExceptions.Count && currentLevel < MaxInnerExceptionLevel; i++)
                 {
                     var currentException = asyncException.InnerExceptions[i];
                     if (ReferenceEquals(currentException, primaryException.InnerException))

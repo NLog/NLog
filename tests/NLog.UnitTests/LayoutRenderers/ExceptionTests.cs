@@ -500,6 +500,29 @@ namespace NLog.UnitTests.LayoutRenderers
 #else
         [Fact]
 #endif
+        public void AggregateExceptionMaxInnerExceptionLevelTest()
+        {
+            var logFactory = new LogFactory().Setup().LoadConfigurationFromXml(@"
+            <nlog>
+                <targets>
+                    <target name='debug' type='Debug' layout='${exception:format=message:maxInnerExceptionLevel=3:innerExceptionSeparator=,}' />
+                </targets>
+                <rules>
+                    <logger minlevel='Info' writeTo='debug' />
+                </rules>
+            </nlog>").LogFactory;
+
+            var exception = new AggregateException(new Exception("Test 1"), new Exception("Test 2"), new Exception("Test 3"), new Exception("Test 4"));
+            logFactory.GetCurrentClassLogger().Error(exception, "msg");
+
+            logFactory.AssertDebugLastMessage(exception.Message + ",Test 1,Test 2,Test 3");
+        }
+
+#if NET35
+        [Fact(Skip = "NET35 not supporting AggregateException")]
+#else
+        [Fact]
+#endif
         public void AggregateExceptionWithExceptionDataMultiTest()
         {
             var logFactory = new LogFactory().Setup().LoadConfigurationFromXml(@"
