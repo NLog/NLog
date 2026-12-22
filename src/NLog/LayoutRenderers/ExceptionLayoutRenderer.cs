@@ -264,9 +264,9 @@ namespace NLog.LayoutRenderers
                     if (currentLevel < MaxInnerExceptionLevel)
                     {
                         currentLevel = AppendInnerExceptionTree(primaryException, currentLevel, builder);
-                        if (currentLevel < MaxInnerExceptionLevel && aggregateException.InnerExceptions?.Count > 1)
+                        if (currentLevel < MaxInnerExceptionLevel && primaryException is AggregateException primaryAggregate && primaryAggregate.InnerExceptions.Count > 1)
                         {
-                            AppendAggregateException(aggregateException, currentLevel, builder);
+                            AppendAggregateException(primaryAggregate, currentLevel, builder);
                         }
                     }
                 }
