@@ -37,7 +37,10 @@ namespace NLog.Internal.Fakeables
     using System.Collections.Generic;
     using System.Diagnostics;
     using System.IO;
+    using System.Linq;
+    using System.Text;
     using NLog.Common;
+    using NLog.Config;
 
     internal sealed class AppEnvironmentWrapper : IAppEnvironment
     {
@@ -102,7 +105,63 @@ namespace NLog.Internal.Fakeables
 
         public TextReader LoadTextFile(string path)
         {
-            return new StreamReader(path);
+            var fileStream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+
+            try
+            {
+                var encoding = LookupXmlDeclarationEncoding(fileStream) ?? Encoding.UTF8;
+                fileStream.Position = 0;
+                return new StreamReader(fileStream, encoding, detectEncodingFromByteOrderMarks: true);
+            }
+            catch
+            {
+                fileStream.Dispose();
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Lookup encoding from the XML declaration, ex. <c>&lt;?xml version="1.0" encoding="iso-8859-1"?&gt;</c>
+        /// </summary>
+        /// <returns><see langword="null"/> when no usable encoding has been declared</returns>
+        private static Encoding? LookupXmlDeclarationEncoding(Stream stream)
+        {
+            var buffer = new byte[256];
+            int length = 0;
+            int bytesRead;
+            while (length < buffer.Length && (bytesRead = stream.Read(buffer, length, buffer.Length - length)) > 0)
+                length += bytesRead;
+
+            // The XML declaration must be the very first characters, so files with byte-order-mark are skipped
+            var header = Encoding.ASCII.GetString(buffer, 0, length);
+            var headerLength = header.StartsWith("<?xml ", StringComparison.Ordinal) ? header.IndexOf("?>", StringComparison.Ordinal) : -1;
+            if (headerLength < 0)
+                return null;
+
+            header = header.Substring(0, headerLength + 2);
+
+            string? encodingName = null;
+
+            try
+            {
+                new XmlParser(header + "<nlog/>").TryReadProcessingInstructions(out var xmlDeclaration);
+                encodingName = xmlDeclaration?[0].Attributes.FirstOrDefault(attrib => attrib.Key == "encoding").Value;
+                if (encodingName is null || StringHelpers.IsNullOrWhiteSpace(encodingName))
+                    return null;
+
+                // Ignore encodings that cannot match the bytes just read, ex. "utf-16" for a file saved as utf-8
+                var encoding = Encoding.GetEncoding(encodingName);
+                return encoding.GetString(buffer, 0, header.Length) == header ? encoding : null;
+            }
+            catch (XmlParserException)
+            {
+                return null;    // Reported when parsing the actual document
+            }
+            catch (Exception ex) when (ex is ArgumentException || ex is NotSupportedException)
+            {
+                InternalLogger.Warn(ex, "Unknown encoding '{0}' in XML declaration. Fallback to UTF-8", encodingName);
+                return null;
+            }
         }
 
         /// <summary>

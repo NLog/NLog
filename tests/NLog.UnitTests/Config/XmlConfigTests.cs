@@ -34,6 +34,7 @@
 
 using System;
 using System.IO;
+using System.Text;
 using NLog.Common;
 using NLog.Config;
 using NLog.Targets.Wrappers;
@@ -494,6 +495,43 @@ namespace NLog.UnitTests.Config
                     </rules>
                 </nlog>");
             });
+        }
+
+        [Theory]
+        [InlineData("<?xml version=\"1.0\" encoding=\"iso-8859-1\"?>", "iso-8859-1")]
+        [InlineData("<?xml version='1.0' encoding='ISO-8859-1' standalone='yes' ?>", "iso-8859-1")]
+        [InlineData("<?xml version=\"1.0\" encoding=\"utf-8\"?>", "utf-8")]
+        [InlineData("<?xml version=\"1.0\" encoding=\"utf-16\"?>", "utf-8")]
+        [InlineData("<?xml version=\"1.0\" encoding=\"utf-16\"?>", "utf-16")]
+        [InlineData("<?xml version=\"1.0\" encoding=\"no-such-encoding\"?>", "utf-8")]
+        [InlineData("<?xml version=\"1.0\"?>", "utf-8")]
+        [InlineData("", "utf-8")]
+        public void LoadConfigFile_XmlDeclarationEncoding(string xmlDeclaration, string fileEncoding)
+        {
+            var tempDir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
+            Directory.CreateDirectory(tempDir);
+
+            try
+            {
+                // Skip byte-order-mark for utf-8, so only the XML declaration tells the encoding
+                var encoding = fileEncoding == "utf-8" ? new UTF8Encoding(false) : Encoding.GetEncoding(fileEncoding);
+                File.WriteAllText(Path.Combine(tempDir, "included.nlog"), xmlDeclaration + "<nlog><variable name='included' value='bl\u00e5b\u00e6r' /></nlog>", encoding);
+                var configFile = Path.Combine(tempDir, "main.nlog");
+                File.WriteAllText(configFile, xmlDeclaration + "<nlog><include file='included.nlog' />" +
+                    "<targets><target name='debug' type='Debug' layout='caf\u00e9 ${included}: ${message}' /></targets>" +
+                    "<rules><logger name='*' writeTo='debug' /></rules></nlog>", encoding);
+
+                using (var logFactory = new LogFactory())
+                {
+                    logFactory.Setup().LoadConfigurationFromFile(configFile, optional: false);
+                    logFactory.GetCurrentClassLogger().Info("hello");
+                    AssertDebugLastMessage("debug", "caf\u00e9 bl\u00e5b\u00e6r: hello", logFactory);
+                }
+            }
+            finally
+            {
+                Directory.Delete(tempDir, true);
+            }
         }
     }
 }
