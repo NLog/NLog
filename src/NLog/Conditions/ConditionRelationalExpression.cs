@@ -208,6 +208,18 @@ namespace NLog.Conditions
                     return true;
                 }
 
+                if (type1 == typeof(ulong))
+                {
+                    val = Convert.ToUInt64(val, CultureInfo.InvariantCulture);
+                    return true;
+                }
+
+                if (type1 == typeof(uint))
+                {
+                    val = Convert.ToUInt32(val, CultureInfo.InvariantCulture);
+                    return true;
+                }
+
                 if (type1 == typeof(bool))
                 {
                     val = Convert.ToBoolean(val, CultureInfo.InvariantCulture);
@@ -272,7 +284,7 @@ namespace NLog.Conditions
         /// <returns></returns>
         private static Dictionary<Type, int> BuildTypeOrderDictionary()
         {
-            var list = new []
+            var conversionOrder = new []
             {
                 typeof(DateTime),
                 typeof(double),
@@ -280,15 +292,17 @@ namespace NLog.Conditions
                 typeof(decimal),
                 typeof(long),
                 typeof(int),
+                typeof(ulong),
+                typeof(uint),
                 typeof(bool),
                 typeof(LogLevel),
                 typeof(string),
             };
 
-            var dict = new Dictionary<Type, int>(list.Length);
-            for (int i = 0; i < list.Length; i++)
+            var dict = new Dictionary<Type, int>(conversionOrder.Length);
+            for (int i = 0; i < conversionOrder.Length; i++)
             {
-                dict.Add(list[i], i);
+                dict.Add(conversionOrder[i], i);
             }
             return dict;
 
