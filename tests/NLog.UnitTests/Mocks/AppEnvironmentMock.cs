@@ -81,7 +81,7 @@ namespace NLog.UnitTests.Mocks
             return _fileexists(path);
         }
 
-        public TextReader LoadTextFile(string path)
+        public TextReader LoadUnicodeTextFile(string path)
         {
             return _loadTextFile(path);
         }

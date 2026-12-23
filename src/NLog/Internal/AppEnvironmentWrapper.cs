@@ -100,7 +100,8 @@ namespace NLog.Internal.Fakeables
             return File.Exists(path);
         }
 
-        public TextReader LoadTextFile(string path)
+        /// <inheritdoc/>
+        public TextReader LoadUnicodeTextFile(string path)
         {
             return new StreamReader(path);
         }

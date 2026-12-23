@@ -173,7 +173,7 @@ namespace NLog.Config
         {
             InternalLogger.Debug("Reading config from XML file: {0}", configFile);
 
-            using (var textReader = _appEnvironment.LoadTextFile(configFile))
+            using (var textReader = _appEnvironment.LoadUnicodeTextFile(configFile))
             {
                 try
                 {

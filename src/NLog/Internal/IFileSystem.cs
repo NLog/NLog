@@ -43,8 +43,8 @@ namespace NLog.Internal.Fakeables
         /// <summary>Determines whether the specified file exists.</summary>
         /// <param name="path">The file to check.</param>
         bool FileExists(string path);
-        /// <summary>Returns the content of the specified text-file</summary>
+        /// <summary>Reads the content of the specified unicode text-file. Detects encoding from BOM with fallback to UTF8 (Ignores legacy XML encoding declarations).</summary>
         /// <param name="path">The file to load.</param>
-        TextReader LoadTextFile(string path);
+        TextReader LoadUnicodeTextFile(string path);
     }
 }
