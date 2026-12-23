@@ -334,7 +334,7 @@ namespace NLog.Config
 
         private void LoadFromXmlFile(string filePath)
         {
-            using (var textReader = LogFactory.CurrentAppEnvironment.LoadTextFile(filePath))
+            using (var textReader = LogFactory.CurrentAppEnvironment.LoadUnicodeTextFile(filePath))
             {
                 ParseFromTextReader(textReader, filePath);
             }
@@ -408,7 +408,7 @@ namespace NLog.Config
         {
             if (!_fileMustAutoReloadLookup.ContainsKey(GetFileLookupKey(filePath)))
             {
-                using (var textReader = LogFactory.CurrentAppEnvironment.LoadTextFile(filePath))
+                using (var textReader = LogFactory.CurrentAppEnvironment.LoadUnicodeTextFile(filePath))
                 {
                     var configElement = new XmlParserConfigurationElement(new XmlParser(textReader).LoadDocument(out var _), false);
                     ParseTopLevel(configElement, filePath, autoReloadDefault);
