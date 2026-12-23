@@ -677,6 +677,34 @@ namespace NLog.UnitTests.LayoutRenderers
             Assert.Contains(string.Format(ExceptionDataFormat, aggregateExceptionDataKey, aggregateExceptionDataValue), lastMessage);
         }
 
+#if NET35
+        [Fact(Skip = "NET35 not supporting AggregateException")]
+#else
+        [Fact]
+#endif
+        public void AggregateExceptionNestedInnerExceptionsTest()
+        {
+            var logFactory = new LogFactory().Setup().LoadConfigurationFromXml(@"
+            <nlog>
+                <targets>
+                    <target name='debug' type='Debug' layout='${exception:format=message:maxInnerExceptionLevel=10:innerExceptionSeparator=,}' />
+                </targets>
+                <rules>
+                    <logger minlevel='Info' writeTo='debug' />
+                </rules>
+            </nlog>").LogFactory;
+
+            var nested = new AggregateException(new Exception("Test 1"), new Exception("Test 2"));
+
+            var exception = new AggregateException(nested);
+            logFactory.GetCurrentClassLogger().Error(exception, "msg");
+            logFactory.AssertDebugLastMessage(exception.Flatten().Message + ",Test 1,Test 2");
+
+            exception = new AggregateException(nested, new Exception("Test 3"));
+            logFactory.GetCurrentClassLogger().Error(exception, "msg");
+            logFactory.AssertDebugLastMessage(exception.Flatten().Message + ",Test 3,Test 1,Test 2");
+        }
+
         [Fact]
         public void CustomExceptionProperties_Layout_Test()
         {
