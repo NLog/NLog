@@ -264,9 +264,9 @@ namespace NLog.LayoutRenderers
                     if (currentLevel < MaxInnerExceptionLevel)
                     {
                         currentLevel = AppendInnerExceptionTree(primaryException, currentLevel, builder);
-                        if (currentLevel < MaxInnerExceptionLevel && aggregateException.InnerExceptions?.Count > 1)
+                        if (currentLevel < MaxInnerExceptionLevel && (primaryException as AggregateException)?.InnerExceptions.Count > 1)
                         {
-                            AppendAggregateException(aggregateException, currentLevel, builder);
+                            AppendAggregateException(primaryException, aggregateException, currentLevel, builder);
                         }
                     }
                 }
@@ -301,28 +301,27 @@ namespace NLog.LayoutRenderers
             return aggregateException;
         }
 
-        private void AppendAggregateException(AggregateException primaryException, int currentLevel, StringBuilder builder)
+        private void AppendAggregateException(Exception primaryException, AggregateException aggregateException, int currentLevel, StringBuilder builder)
         {
-            var asyncException = primaryException.Flatten();
-            if (asyncException.InnerExceptions != null)
+            //Memory profiling pointed out that using a foreach-loop was allocating
+            var innerExceptions = aggregateException.Flatten().InnerExceptions;
+            for (int i = 0; i < innerExceptions.Count; i++)
             {
-                for (int i = 0; i < asyncException.InnerExceptions.Count && currentLevel < MaxInnerExceptionLevel; i++)
+                var currentException = innerExceptions[i];
+                if (currentLevel >= MaxInnerExceptionLevel)
+                    break;
+
+                if (ReferenceEquals(currentException, primaryException.InnerException))
+                    continue; // Skip firstException when it is innerException
+
+                if (currentException is null)
                 {
-                    var currentException = asyncException.InnerExceptions[i];
-                    if (ReferenceEquals(currentException, primaryException.InnerException))
-                        continue; // Skip firstException when it is innerException
-
-                    if (currentException is null)
-                    {
-                        InternalLogger.Debug("Skipping rendering exception as exception is null");
-                        continue;
-                    }
-
-                    AppendInnerException(currentException, builder);
-                    currentLevel++;
-
-                    currentLevel = AppendInnerExceptionTree(currentException, currentLevel, builder);
+                    InternalLogger.Debug("Skipping rendering exception as exception is null");
+                    continue;
                 }
+
+                AppendInnerException(currentException, builder);
+                currentLevel = AppendInnerExceptionTree(currentException, currentLevel + 1, builder);
             }
         }
 #endif
