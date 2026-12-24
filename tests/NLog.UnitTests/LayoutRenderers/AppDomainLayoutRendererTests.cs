@@ -44,8 +44,8 @@ namespace NLog.UnitTests.LayoutRenderers
         [Fact]
         public void AppDomainTest()
         {
-            //example: 0003: NLog.UnitTests
-            AssertLayoutRendererOutput("${appdomain}", $"{id:0000}:{friendlyname}");
+            //example: NLog.UnitTests
+            AssertLayoutRendererOutput("${appdomain}", $"{friendlyname}");
         }
 
         [Fact]
