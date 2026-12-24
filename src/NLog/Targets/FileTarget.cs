@@ -1217,7 +1217,7 @@ namespace NLog.Targets
             return filepath;
         }
 
-        private string StringFormat_ArchiveSuffixFormat(int sequenceNumber, DateTime fileLastModified, bool allowThrow)
+        internal string StringFormat_ArchiveSuffixFormat(int sequenceNumber, DateTime fileLastModified, bool allowThrow)
         {
             var cultureInfo = LoggingConfiguration?.LogFactory?.DefaultCultureInfo ?? LogManager.LogFactory.DefaultCultureInfo;
             object fileLastModifiedObj = fileLastModified == default ? string.Empty : (object)fileLastModified;

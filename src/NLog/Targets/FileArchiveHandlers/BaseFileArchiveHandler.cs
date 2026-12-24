@@ -36,6 +36,7 @@ namespace NLog.Targets.FileArchiveHandlers
     using System;
     using System.Collections.Generic;
     using System.IO;
+    using System.Linq;
     using System.Threading;
     using NLog.Common;
     using NLog.Internal;
@@ -91,6 +92,8 @@ namespace NLog.Targets.FileArchiveHandlers
 
                 int fileWildcardStartIndex = fileWildcard.IndexOf('*');
                 int fileWildcardEndIndex = (fileWildcardStartIndex >= 0 && fileWildcardStartIndex == fileWildcard.LastIndexOf('*')) ? fileWildcard.Length - fileWildcardStartIndex : -1;
+                if (!parseArchiveSequenceNo && ArchiveSuffixContainsLetters())
+                    fileWildcardEndIndex = -1;  // Archive-files can have letters, so letters cannot be used to recognize files from other targets
 
                 bool oldFilesDeleted = false;
                 foreach (var cleanupFileInfo in FileInfoDateTime.CleanupFiles(fileInfos, maxArchiveFiles, _fileTarget.MaxArchiveDays, fileWildcardStartIndex, fileWildcardEndIndex, parseArchiveSequenceNo, excludeFileName))
@@ -109,6 +112,16 @@ namespace NLog.Targets.FileArchiveHandlers
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// Checks the formatted suffix, because formats like <c>{1:ddd}</c> and <c>{0:X}</c> produce letters
+        /// </summary>
+        private bool ArchiveSuffixContainsLetters()
+        {
+            var currentTime = NLog.Time.TimeSource.Current.Time;
+            return _fileTarget.StringFormat_ArchiveSuffixFormat(int.MaxValue, currentTime, false).Any(char.IsLetter)
+                || _fileTarget.StringFormat_ArchiveSuffixFormat(0, currentTime, false).Any(char.IsLetter);  // Zero can have its own format-section
         }
 
         private int ResolveMaxArchiveFiles(bool initialFileOpen)
@@ -313,11 +326,11 @@ namespace NLog.Targets.FileArchiveHandlers
 
             private static bool ExcludeFileName(string archiveFileName, int fileWildcardStartIndex, int fileWildcardEndIndex, bool parseArchiveSequenceNo, string? excludeFileName)
             {
-                if (fileWildcardStartIndex >= 0 && fileWildcardEndIndex > 0 && parseArchiveSequenceNo)
+                if (fileWildcardStartIndex >= 0 && fileWildcardEndIndex > 0)
                 {
                     for (int i = fileWildcardStartIndex; i <= archiveFileName.Length - fileWildcardEndIndex; ++i)
                     {
-                        if (char.IsLetter(archiveFileName[i]) || char.IsSurrogate(archiveFileName[i]))
+                        if (char.IsLetter(archiveFileName[i]) || (parseArchiveSequenceNo && char.IsSurrogate(archiveFileName[i])))
                             return true;
                     }
                 }

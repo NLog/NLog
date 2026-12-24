@@ -3881,6 +3881,70 @@ namespace NLog.UnitTests.Targets
             TestMaxArchiveFilesWithDate(30, 2, 2, archiveDateFormat, false);
         }
 
+        [Theory]
+        [InlineData("app-${shortdate}.log", "_{0:00}", "app-2000-01-0{0}.log", "app-errors-2000-01-01.log")]
+        [InlineData("${shortdate}.log", "_{0:00}", "2000-01-0{0}.log", "startup.log")]
+        [InlineData("app.log", "_{1:yyyyMMdd}_{0:00}", "app_2000010{0}_00.log", "app-errors.log")]
+        public void MaxArchiveFiles_KeepsFilesFromOtherTargets(string fileName, string archiveSuffixFormat, string oldFileName, string otherFileName)
+        {
+            var remainingFiles = CleanupOldFiles(fileName, archiveSuffixFormat, oldFileName, otherFileName);
+            Assert.Contains(otherFileName, remainingFiles);
+            Assert.Equal(3, Enumerable.Range(1, 5).Count(i => remainingFiles.Contains(string.Format(oldFileName, i))));
+        }
+
+        [Theory]
+        [InlineData("app.log", "_{1:yyyyMMdd}T{0:00}", "app_2000010{0}T00.log")]
+        [InlineData("app", ".{1:yyyyMMdd}.log", "app.2000010{0}.log")]
+        [InlineData("app-${shortdate}.log", "_{0:X2}", "app-2000-01-01_{0}F.log")]
+        [InlineData("app-${shortdate}\U0001F600.log", "_{0:00}", "app-2000-01-0{0}\U0001F600.log")]
+        [InlineData("app-${date:format=yyyy}\U0001F600${date:format=MMdd}.log", "_{0:00}", "app-2000\U0001F600010{0}.log")]
+        [InlineData("app.log", "_{1:yyyyMMdd}_{0:00;;'first'}", "app_2000010{0}_first.log")]
+        public void MaxArchiveFiles_CleansOwnFilesWithLetters(string fileName, string archiveSuffixFormat, string oldFileName)
+        {
+            var remainingFiles = CleanupOldFiles(fileName, archiveSuffixFormat, oldFileName);
+            Assert.Equal(3, Enumerable.Range(1, 5).Count(i => remainingFiles.Contains(string.Format(oldFileName, i))));
+        }
+
+        private static string[] CleanupOldFiles(string fileName, string archiveSuffixFormat, string oldFileName, string otherFileName = null)
+        {
+            var tempDir = ArchiveFileNameHelper.GenerateTempPath();
+            try
+            {
+                Directory.CreateDirectory(tempDir);
+
+                var oldFiles = Enumerable.Range(1, 5).Select(i => string.Format(oldFileName, i)).ToList();
+                if (otherFileName != null)
+                    oldFiles.Insert(0, otherFileName);
+
+                for (int i = 0; i < oldFiles.Count; ++i)
+                {
+                    var oldFile = Path.Combine(tempDir, oldFiles[i]);
+                    File.WriteAllText(oldFile, "old");
+                    File.SetCreationTime(oldFile, DateTime.Now.AddDays(i - 10));
+                    File.SetLastWriteTime(oldFile, DateTime.Now.AddDays(i - 10));
+                }
+
+                using (var logFactory = new LogFactory())
+                {
+                    var fileTarget = new FileTarget
+                    {
+                        FileName = Path.Combine(tempDir, fileName),
+                        ArchiveSuffixFormat = archiveSuffixFormat,
+                        MaxArchiveFiles = 3,
+                    };
+                    logFactory.Setup().LoadConfiguration(c => c.ForLogger().WriteTo(fileTarget));
+                    logFactory.GetCurrentClassLogger().Info("hello");
+                }
+
+                return Directory.GetFiles(tempDir).Select(f => Path.GetFileName(f)).ToArray();
+            }
+            finally
+            {
+                if (Directory.Exists(tempDir))
+                    Directory.Delete(tempDir, true);
+            }
+        }
+
         [Fact]
         public void MaxArchiveFilesWithWeekday()
         {
