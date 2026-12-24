@@ -3897,6 +3897,8 @@ namespace NLog.UnitTests.Targets
         [InlineData("app", ".{1:yyyyMMdd}.log", "app.2000010{0}.log")]
         [InlineData("app-${shortdate}.log", "_{0:X2}", "app-2000-01-01_{0}F.log")]
         [InlineData("app-${shortdate}\U0001F600.log", "_{0:00}", "app-2000-01-0{0}\U0001F600.log")]
+        [InlineData("app-${date:format=yyyy}\U0001F600${date:format=MMdd}.log", "_{0:00}", "app-2000\U0001F600010{0}.log")]
+        [InlineData("app.log", "_{1:yyyyMMdd}_{0:00;;'first'}", "app_2000010{0}_first.log")]
         public void MaxArchiveFiles_CleansOwnFilesWithLetters(string fileName, string archiveSuffixFormat, string oldFileName)
         {
             var remainingFiles = CleanupOldFiles(fileName, archiveSuffixFormat, oldFileName);

@@ -119,8 +119,9 @@ namespace NLog.Targets.FileArchiveHandlers
         /// </summary>
         private bool ArchiveSuffixContainsLetters()
         {
-            var archiveSuffix = _fileTarget.StringFormat_ArchiveSuffixFormat(int.MaxValue, NLog.Time.TimeSource.Current.Time, false);
-            return archiveSuffix.Any(c => char.IsLetter(c) || char.IsSurrogate(c));
+            var currentTime = NLog.Time.TimeSource.Current.Time;
+            return _fileTarget.StringFormat_ArchiveSuffixFormat(int.MaxValue, currentTime, false).Any(char.IsLetter)
+                || _fileTarget.StringFormat_ArchiveSuffixFormat(0, currentTime, false).Any(char.IsLetter);  // Zero can have its own format-section
         }
 
         private int ResolveMaxArchiveFiles(bool initialFileOpen)
@@ -260,7 +261,7 @@ namespace NLog.Targets.FileArchiveHandlers
                 {
                     var archiveFileName = fileInfo.Name;
 
-                    if (ExcludeFileName(archiveFileName, fileWildcardStartIndex, fileWildcardEndIndex, null))
+                    if (ExcludeFileName(archiveFileName, fileWildcardStartIndex, fileWildcardEndIndex, true, null))
                         continue;
 
                     if (TryParseStartSequenceNumber(archiveFileName, fileWildcardStartIndex, fileWildcardEndIndex, out var archiveSequenceNo))
@@ -284,7 +285,7 @@ namespace NLog.Targets.FileArchiveHandlers
                 if (fileInfos.Length == 1)
                 {
                     var archiveFileName = fileInfos[0].Name;
-                    if (ExcludeFileName(archiveFileName, fileWildcardStartIndex, fileWildcardEndIndex, excludeFileName))
+                    if (ExcludeFileName(archiveFileName, fileWildcardStartIndex, fileWildcardEndIndex, parseArchiveSequenceNo, excludeFileName))
                     {
                         yield break;
                     }
@@ -299,7 +300,7 @@ namespace NLog.Targets.FileArchiveHandlers
                 foreach (var fileInfo in fileInfos)
                 {
                     var archiveFileName = fileInfo.Name;
-                    if (ExcludeFileName(archiveFileName, fileWildcardStartIndex, fileWildcardEndIndex, excludeFileName))
+                    if (ExcludeFileName(archiveFileName, fileWildcardStartIndex, fileWildcardEndIndex, parseArchiveSequenceNo, excludeFileName))
                         continue;
 
                     var fileCreatedTimeUtc = FileInfoHelper.LookupValidFileCreationTimeUtc(fileInfo);
@@ -323,13 +324,13 @@ namespace NLog.Targets.FileArchiveHandlers
                 }
             }
 
-            private static bool ExcludeFileName(string archiveFileName, int fileWildcardStartIndex, int fileWildcardEndIndex, string? excludeFileName)
+            private static bool ExcludeFileName(string archiveFileName, int fileWildcardStartIndex, int fileWildcardEndIndex, bool parseArchiveSequenceNo, string? excludeFileName)
             {
                 if (fileWildcardStartIndex >= 0 && fileWildcardEndIndex > 0)
                 {
                     for (int i = fileWildcardStartIndex; i <= archiveFileName.Length - fileWildcardEndIndex; ++i)
                     {
-                        if (char.IsLetter(archiveFileName[i]) || char.IsSurrogate(archiveFileName[i]))
+                        if (char.IsLetter(archiveFileName[i]) || (parseArchiveSequenceNo && char.IsSurrogate(archiveFileName[i])))
                             return true;
                     }
                 }
@@ -406,7 +407,7 @@ namespace NLog.Targets.FileArchiveHandlers
             bool hasDigit = false;
             for (int i = 0; i < filename.Length; ++i)
             {
-                if (!char.IsLetter(filename[i]) && !char.IsSurrogate(filename[i]))
+                if (!char.IsLetter(filename[i]))
                 {
                     hasDigit = hasDigit || char.IsDigit(filename[i]);
                     if (hasDigit)
