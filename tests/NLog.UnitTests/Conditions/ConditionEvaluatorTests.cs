@@ -176,6 +176,15 @@ namespace NLog.UnitTests.Conditions
             AssertEvaluationResult(LogLevel.Warn, "level");
             AssertEvaluationResult("some message", "message");
             AssertEvaluationResult("MyCompany.Product.Class", "logger");
+
+            AssertEvaluationResult(false, "'${event-properties:DecimalValue}' > 10");
+            AssertEvaluationResult(false, "'${event-properties:DoubleValue}' > 10");
+            AssertEvaluationResult(true, "'${event-properties:IntValue}' > 10");
+            AssertEvaluationResult(true, "'${event-properties:UIntValue}' > 10");
+            AssertEvaluationResult(true, "'${event-properties:LongValue}' > 10");
+            AssertEvaluationResult(true, "'${event-properties:ULongValue}' > 10");
+
+            AssertEvaluationResult(true, "ends-with('${date:format=dddd}', 'day')");
         }
 
         [Fact]
@@ -422,7 +431,12 @@ namespace NLog.UnitTests.Conditions
                 Message = "some message",
                 LoggerName = "MyCompany.Product.Class"
             };
-
+            context.Properties["DecimalValue"] = 4.2m;
+            context.Properties["DoubleValue"] = 4.2;
+            context.Properties["IntValue"] = 42;
+            context.Properties["LongValue"] = 42L;
+            context.Properties["UIntValue"] = 42U;
+            context.Properties["ULongValue"] = 42UL;
             return context;
         }
 

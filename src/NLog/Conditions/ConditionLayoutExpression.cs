@@ -33,6 +33,7 @@
 
 namespace NLog.Conditions
 {
+    using System;
     using NLog.Layouts;
 
     /// <summary>
@@ -72,6 +73,22 @@ namespace NLog.Conditions
         /// <returns>The output rendered from the layout.</returns>
         protected override object EvaluateNode(LogEventInfo context)
         {
+            if (_simpleLayout.TryGetRawValue(context, out var rawValue) && rawValue is IConvertible convertible)
+            {
+                switch (convertible.GetTypeCode())
+                {
+                    case TypeCode.Boolean:
+                    case TypeCode.Decimal:
+                    case TypeCode.Double:
+                    case TypeCode.Single:
+                    case TypeCode.Int32:
+                    case TypeCode.Int64:
+                    case TypeCode.UInt32:
+                    case TypeCode.UInt64:
+                    case TypeCode.String:
+                        return convertible;
+                }
+            }
             return _simpleLayout.Render(context);
         }
     }
