@@ -176,6 +176,15 @@ namespace NLog.UnitTests.Conditions
             AssertEvaluationResult(LogLevel.Warn, "level");
             AssertEvaluationResult("some message", "message");
             AssertEvaluationResult("MyCompany.Product.Class", "logger");
+
+            AssertEvaluationResult(false, "'${event-properties:DecimalValue}' > 10");
+            AssertEvaluationResult(false, "'${event-properties:DoubleValue}' > 10");
+            AssertEvaluationResult(true, "'${event-properties:IntValue}' > 10");
+            AssertEvaluationResult(true, "'${event-properties:UIntValue}' > 10");
+            AssertEvaluationResult(true, "'${event-properties:LongValue}' > 10");
+            AssertEvaluationResult(true, "'${event-properties:ULongValue}' > 10");
+
+            AssertEvaluationResult(true, "ends-with('${date:format=dddd}', 'day')");
         }
 
         [Fact]
@@ -213,13 +222,6 @@ namespace NLog.UnitTests.Conditions
 
             AssertEvaluationResult(true, "null != 1");
             AssertEvaluationResult(true, "1 != null");
-
-            AssertEvaluationResult(false, "'${event-properties:DecimalValue}' > 10");
-            AssertEvaluationResult(false, "'${event-properties:DoubleValue}' > 10");
-            AssertEvaluationResult(true, "'${event-properties:IntValue}' > 10");
-            AssertEvaluationResult(true, "'${event-properties:UIntValue}' > 10");
-            AssertEvaluationResult(true, "'${event-properties:LongValue}' > 10");
-            AssertEvaluationResult(true, "'${event-properties:ULongValue}' > 10");
         }
 
         [Fact]

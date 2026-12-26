@@ -78,7 +78,6 @@ namespace NLog.Conditions
                 switch (convertible.GetTypeCode())
                 {
                     case TypeCode.Boolean:
-                    case TypeCode.DateTime:
                     case TypeCode.Decimal:
                     case TypeCode.Double:
                     case TypeCode.Single:
