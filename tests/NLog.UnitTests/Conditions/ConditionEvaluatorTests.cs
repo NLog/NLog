@@ -183,6 +183,10 @@ namespace NLog.UnitTests.Conditions
             AssertEvaluationResult(true, "'${event-properties:UIntValue}' > 10");
             AssertEvaluationResult(true, "'${event-properties:LongValue}' > 10");
             AssertEvaluationResult(true, "'${event-properties:ULongValue}' > 10");
+            AssertEvaluationResult(true, "'${event-properties:BooleanValue}' == true");
+            AssertEvaluationResult(true, "'${event-properties:BooleanValue}' == 1");
+            AssertEvaluationResult(false, "'${event-properties:BooleanValue}' == 0");
+            AssertEvaluationResult(false, "'${event-properties:BooleanValue}' == 10");
             AssertEvaluationResult(true, "'${event-properties:EnumValue}' == 'monday'");
 
             AssertEvaluationResult(true, "ends-with('${date:format=dddd}', 'day')");
@@ -440,6 +444,7 @@ namespace NLog.UnitTests.Conditions
             context.Properties["UIntValue"] = 42U;
             context.Properties["ULongValue"] = 42UL;
             context.Properties["EnumValue"] = DayOfWeek.Monday;
+            context.Properties["BooleanValue"] = true;
             return context;
         }
 
