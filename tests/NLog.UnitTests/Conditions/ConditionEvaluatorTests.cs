@@ -183,6 +183,7 @@ namespace NLog.UnitTests.Conditions
             AssertEvaluationResult(false, "'${event-properties:DecimalValue}' > 10");
             AssertEvaluationResult(false, "'${event-properties:DoubleValue}' > 10");
             AssertEvaluationResult(true, "'${event-properties:IntValue}' > 10");
+            AssertEvaluationResult(true, "'${event-properties:IntValue}' > '100,0'");   // Invalid culture formating will falback to string-compare
             AssertEvaluationResult(true, "'${event-properties:UIntValue}' > 10");
             AssertEvaluationResult(true, "'${event-properties:LongValue}' > 10");
             AssertEvaluationResult(true, "'${event-properties:ULongValue}' > 10");
