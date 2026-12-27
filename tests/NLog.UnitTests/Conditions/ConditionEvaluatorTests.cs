@@ -183,6 +183,7 @@ namespace NLog.UnitTests.Conditions
             AssertEvaluationResult(true, "'${event-properties:UIntValue}' > 10");
             AssertEvaluationResult(true, "'${event-properties:LongValue}' > 10");
             AssertEvaluationResult(true, "'${event-properties:ULongValue}' > 10");
+            AssertEvaluationResult(true, "'${event-properties:EnumValue}' == 'monday'");
 
             AssertEvaluationResult(true, "ends-with('${date:format=dddd}', 'day')");
         }
@@ -315,7 +316,8 @@ namespace NLog.UnitTests.Conditions
         {
             var factories = SetupConditionMethods();
 
-            Assert.Throws<ConditionEvaluationException>(() => ConditionParser.ParseExpression("GetGuid() == ToInt16(1)", factories).Evaluate(CreateWellKnownContext()));
+            Assert.Equal(false, ConditionParser.ParseExpression("GetGuid() == ToInt16(1)", factories).Evaluate(CreateWellKnownContext()));
+            Assert.Equal(true, ConditionParser.ParseExpression("GetGuid() != ToInt16(1)", factories).Evaluate(CreateWellKnownContext()));
         }
 
         [Fact]
@@ -437,6 +439,7 @@ namespace NLog.UnitTests.Conditions
             context.Properties["LongValue"] = 42L;
             context.Properties["UIntValue"] = 42U;
             context.Properties["ULongValue"] = 42UL;
+            context.Properties["EnumValue"] = DayOfWeek.Monday;
             return context;
         }
 
