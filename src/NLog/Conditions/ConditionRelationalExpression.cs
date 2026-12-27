@@ -141,7 +141,7 @@ namespace NLog.Conditions
             {
                 try
                 {
-                    if (leftTypeCode == TypeCode.Double || leftTypeCode == TypeCode.Single || rightTypeCode == TypeCode.Double || rightTypeCode == TypeCode.Single)
+                    if (IsFloatingPoint(leftTypeCode) || IsFloatingPoint(rightTypeCode))
                         return Convert.ToDouble(leftValue, CultureInfo.InvariantCulture).CompareTo(Convert.ToDouble(rightValue, CultureInfo.InvariantCulture));
                     else
                         return Convert.ToDecimal(leftValue, CultureInfo.InvariantCulture).CompareTo(Convert.ToDecimal(rightValue, CultureInfo.InvariantCulture));
@@ -152,7 +152,7 @@ namespace NLog.Conditions
                 }
             }
 
-            // Promote to the highest typecode value
+            // Promote to the highest typecode value (except string)
             if (leftTypeCode == TypeCode.String || (rightTypeCode > leftTypeCode && rightTypeCode != TypeCode.String))
             {
                 if (TryConvert(ref leftValue, rightValue.GetType()))
@@ -172,9 +172,6 @@ namespace NLog.Conditions
             return null;
         }
 
-        /// <summary>
-        /// 0 = not numeric, 1 = integer or decimal, 2 = float or double
-        /// </summary>
         private static bool IsNumericKind(TypeCode typeCode, object value)
         {
             switch (typeCode)
@@ -196,6 +193,11 @@ namespace NLog.Conditions
                 default:
                     return false;
             }
+        }
+
+        private static bool IsFloatingPoint(TypeCode typeCode)
+        {
+            return typeCode == TypeCode.Double || typeCode == TypeCode.Single;
         }
 
         private static bool TryConvert(ref object val, Type targetType)
