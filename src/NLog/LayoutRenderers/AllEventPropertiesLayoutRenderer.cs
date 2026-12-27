@@ -53,9 +53,10 @@ namespace NLog.LayoutRenderers
     public class AllEventPropertiesLayoutRenderer : LayoutRenderer
     {
         private string _format;
-        private string? _beforeKey;
-        private string? _afterKey;
-        private string? _afterValue;
+        private string? _formatPrefix;
+        private string? _formatMiddle;
+        private string? _formatSuffix;
+        private bool _formatValueFirst;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="AllEventPropertiesLayoutRenderer"/> class.
@@ -134,15 +135,17 @@ namespace NLog.LayoutRenderers
                 var formatSplit = _format.Split(new[] { "[key]", "[value]" }, StringSplitOptions.None);
                 if (formatSplit.Length == 3)
                 {
-                    _beforeKey = formatSplit[0];
-                    _afterKey = formatSplit[1];
-                    _afterValue = formatSplit[2];
+                    _formatPrefix = formatSplit[0];
+                    _formatMiddle = formatSplit[1];
+                    _formatSuffix = formatSplit[2];
+                    _formatValueFirst = _format.IndexOf("[value]", StringComparison.Ordinal) < _format.IndexOf("[key]", StringComparison.Ordinal);
                 }
                 else
                 {
-                    _beforeKey = null;
-                    _afterKey = null;
-                    _afterValue = null;
+                    _formatPrefix = null;
+                    _formatMiddle = null;
+                    _formatSuffix = null;
+                    _formatValueFirst = false;
                 }
             }
         }
@@ -170,7 +173,7 @@ namespace NLog.LayoutRenderers
 
             var formatProvider = GetFormatProvider(logEvent, Culture);
             bool checkForExclude = Exclude?.Count > 0;
-            bool nonStandardFormat = _beforeKey is null || _afterKey is null || _afterValue is null;
+            bool nonStandardFormat = _formatPrefix is null || _formatMiddle is null || _formatSuffix is null;
 
             bool includeSeparator = false;
             if (logEvent.HasProperties)
@@ -227,11 +230,20 @@ namespace NLog.LayoutRenderers
             }
             else
             {
-                builder.Append(_beforeKey);
-                builder.AppendFormattedValue(propertyKey, null, formatProvider, ValueFormatter);
-                builder.Append(_afterKey);
-                builder.AppendFormattedValue(propertyValue, propertyFormat, formatProvider, ValueFormatter);
-                builder.Append(_afterValue);
+                builder.Append(_formatPrefix);
+                if (_formatValueFirst)
+                {
+                    builder.AppendFormattedValue(propertyValue, propertyFormat, formatProvider, ValueFormatter);
+                    builder.Append(_formatMiddle);
+                    builder.AppendFormattedValue(propertyKey, null, formatProvider, ValueFormatter);
+                }
+                else
+                {
+                    builder.AppendFormattedValue(propertyKey, null, formatProvider, ValueFormatter);
+                    builder.Append(_formatMiddle);
+                    builder.AppendFormattedValue(propertyValue, propertyFormat, formatProvider, ValueFormatter);
+                }
+                builder.Append(_formatSuffix);
             }
 
             return true;
