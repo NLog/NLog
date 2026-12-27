@@ -68,6 +68,7 @@ namespace NLog.UnitTests.Conditions
             AssertEvaluationResult(false, "ends-with('foobar','foo')");
             AssertEvaluationResult(0, "length('')");
             AssertEvaluationResult(4, "length('${level}')");
+            AssertEvaluationResult(true, "length('${counter}') > 0");
             AssertEvaluationResult(false, "equals(1, 2)");
             AssertEvaluationResult(true, "equals(3.14, 3.14)");
             AssertEvaluationResult(true, "contains('foobar','ooba')");
@@ -409,17 +410,17 @@ namespace NLog.UnitTests.Conditions
         private static ConfigurationItemFactory SetupConditionMethods()
         {
             var factories = new ConfigurationItemFactory();
-            factories.ConditionMethodFactory.RegisterDefinition("GetGuid", typeof(MyConditionMethods).GetMethod("GetGuid"));
-            factories.ConditionMethodFactory.RegisterDefinition("ToInt16", typeof(MyConditionMethods).GetMethod("ToInt16"));
-            factories.ConditionMethodFactory.RegisterDefinition("ToInt32", typeof(MyConditionMethods).GetMethod("ToInt32"));
-            factories.ConditionMethodFactory.RegisterDefinition("ToInt64", typeof(MyConditionMethods).GetMethod("ToInt64"));
-            factories.ConditionMethodFactory.RegisterDefinition("ToDouble", typeof(MyConditionMethods).GetMethod("ToDouble"));
-            factories.ConditionMethodFactory.RegisterDefinition("ToSingle", typeof(MyConditionMethods).GetMethod("ToSingle"));
-            factories.ConditionMethodFactory.RegisterDefinition("ToDateTime", typeof(MyConditionMethods).GetMethod("ToDateTime"));
-            factories.ConditionMethodFactory.RegisterDefinition("ToDecimal", typeof(MyConditionMethods).GetMethod("ToDecimal"));
-            factories.ConditionMethodFactory.RegisterDefinition("IsValid", typeof(MyConditionMethods).GetMethod("IsValid"));
-            factories.ConditionMethodFactory.RegisterDefinition("DoubleEquals", typeof(MyConditionMethods).GetMethod("DoubleEquals"));
-            factories.ConditionMethodFactory.RegisterDefinition("ManyParameters", typeof(MyConditionMethods).GetMethod("ManyParameters"));
+            factories.ConditionMethodFactory.RegisterDefinition("GetGuid", typeof(MyConditionMethods).GetMethod(nameof(MyConditionMethods.GetGuid)));
+            factories.ConditionMethodFactory.RegisterDefinition("ToInt16", typeof(MyConditionMethods).GetMethod(nameof(MyConditionMethods.ToInt16)));
+            factories.ConditionMethodFactory.RegisterDefinition("ToInt32", typeof(MyConditionMethods).GetMethod(nameof(MyConditionMethods.ToInt32)));
+            factories.ConditionMethodFactory.RegisterDefinition("ToInt64", typeof(MyConditionMethods).GetMethod(nameof(MyConditionMethods.ToInt64)));
+            factories.ConditionMethodFactory.RegisterDefinition("ToDouble", typeof(MyConditionMethods).GetMethod(nameof(MyConditionMethods.ToDouble)));
+            factories.ConditionMethodFactory.RegisterDefinition("ToSingle", typeof(MyConditionMethods).GetMethod(nameof(MyConditionMethods.ToSingle)));
+            factories.ConditionMethodFactory.RegisterDefinition("ToDateTime", typeof(MyConditionMethods).GetMethod(nameof(MyConditionMethods.ToDateTime)));
+            factories.ConditionMethodFactory.RegisterDefinition("ToDecimal", typeof(MyConditionMethods).GetMethod(nameof(MyConditionMethods.ToDecimal)));
+            factories.ConditionMethodFactory.RegisterDefinition("IsValid", typeof(MyConditionMethods).GetMethod(nameof(MyConditionMethods.IsValid)));
+            factories.ConditionMethodFactory.RegisterDefinition("DoubleEquals", typeof(MyConditionMethods).GetMethod(nameof(MyConditionMethods.DoubleEquals)));
+            factories.ConditionMethodFactory.RegisterDefinition("ManyParameters", typeof(MyConditionMethods).GetMethod(nameof(MyConditionMethods.ManyParameters)));
             return factories;
         }
 

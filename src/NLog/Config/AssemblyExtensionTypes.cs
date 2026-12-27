@@ -250,28 +250,28 @@ namespace NLog.Config
             factory.RegisterTypeProperties<NLog.Conditions.ConditionOrExpression>(() => null);
             factory.RegisterTypeProperties<NLog.Conditions.ConditionRelationalExpression>(() => null);
             if (!checkTypeExists || !conditionMethodFactory.CheckTypeAliasExists("length"))
-                conditionMethodFactory.RegisterOneParameter("length", (logEvent, arg1) => NLog.Conditions.ConditionMethods.Length(arg1?.ToString()));
+                conditionMethodFactory.RegisterOneParameter("length", (logEvent, arg1) => NLog.Conditions.ConditionMethods.Length(System.Convert.ToString(arg1, System.Globalization.CultureInfo.InvariantCulture)));
             if (!checkTypeExists || !conditionMethodFactory.CheckTypeAliasExists("equals"))
-                conditionMethodFactory.RegisterTwoParameters("equals", (logEvent, arg1, arg2) => NLog.Conditions.ConditionMethods.Equals2(arg1?.ToString(), arg2?.ToString()) ? Conditions.ConditionExpression.BoxedTrue : Conditions.ConditionExpression.BoxedFalse);
+                conditionMethodFactory.RegisterTwoParameters("equals", (logEvent, arg1, arg2) => NLog.Conditions.ConditionMethods.Equals2(System.Convert.ToString(arg1, System.Globalization.CultureInfo.InvariantCulture), System.Convert.ToString(arg2, System.Globalization.CultureInfo.InvariantCulture)) ? Conditions.ConditionExpression.BoxedTrue : Conditions.ConditionExpression.BoxedFalse);
             if (!checkTypeExists || !conditionMethodFactory.CheckTypeAliasExists("strequals"))
             {
-                conditionMethodFactory.RegisterTwoParameters("strequals", (logEvent, arg1, arg2) => NLog.Conditions.ConditionMethods.Equals2(arg1?.ToString(), arg2?.ToString()) ? Conditions.ConditionExpression.BoxedTrue : Conditions.ConditionExpression.BoxedFalse);
-                conditionMethodFactory.RegisterThreeParameters("strequals", (logEvent, arg1, arg2, arg3) => NLog.Conditions.ConditionMethods.Equals2(arg1?.ToString(), arg2?.ToString(), arg3 is bool ignoreCase ? ignoreCase : true) ? Conditions.ConditionExpression.BoxedTrue : Conditions.ConditionExpression.BoxedFalse);
+                conditionMethodFactory.RegisterTwoParameters("strequals", (logEvent, arg1, arg2) => NLog.Conditions.ConditionMethods.Equals2(System.Convert.ToString(arg1, System.Globalization.CultureInfo.InvariantCulture), System.Convert.ToString(arg2, System.Globalization.CultureInfo.InvariantCulture)) ? Conditions.ConditionExpression.BoxedTrue : Conditions.ConditionExpression.BoxedFalse);
+                conditionMethodFactory.RegisterThreeParameters("strequals", (logEvent, arg1, arg2, arg3) => NLog.Conditions.ConditionMethods.Equals2(System.Convert.ToString(arg1, System.Globalization.CultureInfo.InvariantCulture), System.Convert.ToString(arg2, System.Globalization.CultureInfo.InvariantCulture), arg3 is bool ignoreCase ? ignoreCase : true) ? Conditions.ConditionExpression.BoxedTrue : Conditions.ConditionExpression.BoxedFalse);
             }
             if (!checkTypeExists || !conditionMethodFactory.CheckTypeAliasExists("contains"))
             {
-                conditionMethodFactory.RegisterTwoParameters("contains", (logEvent, arg1, arg2) => NLog.Conditions.ConditionMethods.Contains(arg1?.ToString(), arg2?.ToString()) ? Conditions.ConditionExpression.BoxedTrue : Conditions.ConditionExpression.BoxedFalse);
-                conditionMethodFactory.RegisterThreeParameters("contains", (logEvent, arg1, arg2, arg3) => NLog.Conditions.ConditionMethods.Contains(arg1?.ToString(), arg2?.ToString(), arg3 is bool ignoreCase ? ignoreCase : true) ? Conditions.ConditionExpression.BoxedTrue : Conditions.ConditionExpression.BoxedFalse);
+                conditionMethodFactory.RegisterTwoParameters("contains", (logEvent, arg1, arg2) => NLog.Conditions.ConditionMethods.Contains(System.Convert.ToString(arg1, System.Globalization.CultureInfo.InvariantCulture), System.Convert.ToString(arg2, System.Globalization.CultureInfo.InvariantCulture)) ? Conditions.ConditionExpression.BoxedTrue : Conditions.ConditionExpression.BoxedFalse);
+                conditionMethodFactory.RegisterThreeParameters("contains", (logEvent, arg1, arg2, arg3) => NLog.Conditions.ConditionMethods.Contains(System.Convert.ToString(arg1, System.Globalization.CultureInfo.InvariantCulture), System.Convert.ToString(arg2, System.Globalization.CultureInfo.InvariantCulture), arg3 is bool ignoreCase ? ignoreCase : true) ? Conditions.ConditionExpression.BoxedTrue : Conditions.ConditionExpression.BoxedFalse);
             }
             if (!checkTypeExists || !conditionMethodFactory.CheckTypeAliasExists("starts-with"))
             {
-                conditionMethodFactory.RegisterTwoParameters("starts-with", (logEvent, arg1, arg2) => NLog.Conditions.ConditionMethods.StartsWith(arg1?.ToString(), arg2?.ToString()) ? Conditions.ConditionExpression.BoxedTrue : Conditions.ConditionExpression.BoxedFalse);
-                conditionMethodFactory.RegisterThreeParameters("starts-with", (logEvent, arg1, arg2, arg3) => NLog.Conditions.ConditionMethods.StartsWith(arg1?.ToString(), arg2?.ToString(), arg3 is bool ignoreCase ? ignoreCase : true) ? Conditions.ConditionExpression.BoxedTrue : Conditions.ConditionExpression.BoxedFalse);
+                conditionMethodFactory.RegisterTwoParameters("starts-with", (logEvent, arg1, arg2) => NLog.Conditions.ConditionMethods.StartsWith(System.Convert.ToString(arg1, System.Globalization.CultureInfo.InvariantCulture), System.Convert.ToString(arg2, System.Globalization.CultureInfo.InvariantCulture)) ? Conditions.ConditionExpression.BoxedTrue : Conditions.ConditionExpression.BoxedFalse);
+                conditionMethodFactory.RegisterThreeParameters("starts-with", (logEvent, arg1, arg2, arg3) => NLog.Conditions.ConditionMethods.StartsWith(System.Convert.ToString(arg1, System.Globalization.CultureInfo.InvariantCulture), System.Convert.ToString(arg2, System.Globalization.CultureInfo.InvariantCulture), arg3 is bool ignoreCase ? ignoreCase : true) ? Conditions.ConditionExpression.BoxedTrue : Conditions.ConditionExpression.BoxedFalse);
             }
             if (!checkTypeExists || !conditionMethodFactory.CheckTypeAliasExists("ends-with"))
             {
-                conditionMethodFactory.RegisterTwoParameters("ends-with", (logEvent, arg1, arg2) => NLog.Conditions.ConditionMethods.EndsWith(arg1?.ToString(), arg2?.ToString()) ? Conditions.ConditionExpression.BoxedTrue : Conditions.ConditionExpression.BoxedFalse);
-                conditionMethodFactory.RegisterThreeParameters("ends-with", (logEvent, arg1, arg2, arg3) => NLog.Conditions.ConditionMethods.EndsWith(arg1?.ToString(), arg2?.ToString(), arg3 is bool ignoreCase ? ignoreCase : true) ? Conditions.ConditionExpression.BoxedTrue : Conditions.ConditionExpression.BoxedFalse);
+                conditionMethodFactory.RegisterTwoParameters("ends-with", (logEvent, arg1, arg2) => NLog.Conditions.ConditionMethods.EndsWith(System.Convert.ToString(arg1, System.Globalization.CultureInfo.InvariantCulture), System.Convert.ToString(arg2, System.Globalization.CultureInfo.InvariantCulture)) ? Conditions.ConditionExpression.BoxedTrue : Conditions.ConditionExpression.BoxedFalse);
+                conditionMethodFactory.RegisterThreeParameters("ends-with", (logEvent, arg1, arg2, arg3) => NLog.Conditions.ConditionMethods.EndsWith(System.Convert.ToString(arg1, System.Globalization.CultureInfo.InvariantCulture), System.Convert.ToString(arg2, System.Globalization.CultureInfo.InvariantCulture), arg3 is bool ignoreCase ? ignoreCase : true) ? Conditions.ConditionExpression.BoxedTrue : Conditions.ConditionExpression.BoxedFalse);
             }
         }
 #pragma warning restore CS0618 // Type or member is obsolete
