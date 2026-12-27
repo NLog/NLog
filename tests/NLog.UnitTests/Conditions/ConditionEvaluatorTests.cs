@@ -177,6 +177,8 @@ namespace NLog.UnitTests.Conditions
             AssertEvaluationResult("some message", "message");
             AssertEvaluationResult("MyCompany.Product.Class", "logger");
 
+            AssertEvaluationResult(true, "'Warn' == level");
+            AssertEvaluationResult(true, "level == 'Warn'");
             AssertEvaluationResult(false, "'${event-properties:DecimalValue}' > 10");
             AssertEvaluationResult(false, "'${event-properties:DoubleValue}' > 10");
             AssertEvaluationResult(true, "'${event-properties:IntValue}' > 10");

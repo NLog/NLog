@@ -153,7 +153,7 @@ namespace NLog.Conditions
             }
 
             // Promote to the highest typecode value
-            if (rightTypeCode != TypeCode.String && rightTypeCode > leftTypeCode)
+            if (leftTypeCode == TypeCode.String || (rightTypeCode > leftTypeCode && rightTypeCode != TypeCode.String))
             {
                 if (TryConvert(ref leftValue, rightValue.GetType()))
                     return StringComparer.Ordinal.Compare(leftValue, rightValue);
