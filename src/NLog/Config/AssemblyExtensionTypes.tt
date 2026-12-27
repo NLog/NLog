@@ -275,9 +275,9 @@ namespace NLog.Config
             }
         }
 
-        private static string ConvertToString(object? arg)
+        private static string? ConvertToString(object? arg)
         {
-            return System.Convert.ToString(arg, System.Globalization.CultureInfo.InvariantCulture);
+            return arg is null ? null : System.Convert.ToString(arg, System.Globalization.CultureInfo.InvariantCulture);
         }
 #pragma warning restore CS0618 // Type or member is obsolete
     }
