@@ -450,11 +450,13 @@ namespace NLog.Targets
 
                 _archiveSuffixFormat = value;
                 _archiveSuffixFormatLegacy = _archiveSuffixFormat?.IndexOf("{1", StringComparison.Ordinal) >= 0;
+                _archiveSuffixFormatHasLetters = ArchiveSuffixFormatHasLetters();
                 _fileArchiveHandler = null;
             }
         }
         private string? _archiveSuffixFormat;
         private bool _archiveSuffixFormatLegacy;
+        internal bool _archiveSuffixFormatHasLetters;
 
         /// <summary>
         /// Gets or sets a value indicating whether the footer should be written only when the file is archived.
@@ -586,6 +588,7 @@ namespace NLog.Targets
             if (_archiveSuffixFormat != null)
             {
                 StringFormat_ArchiveSuffixFormat(int.MaxValue, DateTime.MaxValue, true);
+                _archiveSuffixFormatHasLetters = ArchiveSuffixFormatHasLetters();   // DefaultCultureInfo can be unknown when property was assigned
             }
 
             if (OpenFileMonitorIntervalSeconds > 0)
@@ -1217,7 +1220,17 @@ namespace NLog.Targets
             return filepath;
         }
 
-        internal string StringFormat_ArchiveSuffixFormat(int sequenceNumber, DateTime fileLastModified, bool allowThrow)
+        /// <summary>
+        /// Checks the formatted suffix, because formats like <c>{1:ddd}</c> and <c>{0:X}</c> produce letters
+        /// </summary>
+        private bool ArchiveSuffixFormatHasLetters()
+        {
+            var currentTime = NLog.Time.TimeSource.Current.Time;
+            return StringFormat_ArchiveSuffixFormat(int.MaxValue, currentTime, false).Any(char.IsLetter)
+                || StringFormat_ArchiveSuffixFormat(0, currentTime, false).Any(char.IsLetter);  // Zero can have its own format-section
+        }
+
+        private string StringFormat_ArchiveSuffixFormat(int sequenceNumber, DateTime fileLastModified, bool allowThrow)
         {
             var cultureInfo = LoggingConfiguration?.LogFactory?.DefaultCultureInfo ?? LogManager.LogFactory.DefaultCultureInfo;
             object fileLastModifiedObj = fileLastModified == default ? string.Empty : (object)fileLastModified;

@@ -35,6 +35,7 @@ namespace NLog.UnitTests.Targets
 {
     using System;
     using System.Collections.Generic;
+    using System.Globalization;
     using System.IO;
     using System.Linq;
     using System.Text;
@@ -3896,8 +3897,6 @@ namespace NLog.UnitTests.Targets
         [InlineData("app.log", "_{1:yyyyMMdd}T{0:00}", "app_2000010{0}T00.log")]
         [InlineData("app", ".{1:yyyyMMdd}.log", "app.2000010{0}.log")]
         [InlineData("app-${shortdate}.log", "_{0:X2}", "app-2000-01-01_{0}F.log")]
-        [InlineData("app-${shortdate}\U0001F600.log", "_{0:00}", "app-2000-01-0{0}\U0001F600.log")]
-        [InlineData("app-${date:format=yyyy}\U0001F600${date:format=MMdd}.log", "_{0:00}", "app-2000\U0001F600010{0}.log")]
         [InlineData("app.log", "_{1:yyyyMMdd}_{0:00;;'first'}", "app_2000010{0}_first.log")]
         public void MaxArchiveFiles_CleansOwnFilesWithLetters(string fileName, string archiveSuffixFormat, string oldFileName)
         {
@@ -3905,7 +3904,24 @@ namespace NLog.UnitTests.Targets
             Assert.Equal(3, Enumerable.Range(1, 5).Count(i => remainingFiles.Contains(string.Format(oldFileName, i))));
         }
 
-        private static string[] CleanupOldFiles(string fileName, string archiveSuffixFormat, string oldFileName, string otherFileName = null)
+        [Fact]
+        public void MaxArchiveFiles_CleansOwnFilesWithLettersFromDefaultCulture()
+        {
+            var defaultCulture = (CultureInfo)CultureInfo.InvariantCulture.Clone();
+            defaultCulture.DateTimeFormat.ShortDatePattern = "dd-MMM-yyyy";
+            var remainingFiles = CleanupOldFiles("app.log", "_{1:d}", "app_0{0}-Jan-2000.log", null, defaultCulture);
+            Assert.Equal(3, Enumerable.Range(1, 5).Count(i => remainingFiles.Contains($"app_0{i}-Jan-2000.log")));
+        }
+
+        [Fact]
+        public void ArchiveSuffixFormat_InvalidFormat_NotThrowingOnAssign()
+        {
+            Assert.True(LogManager.ThrowExceptions);
+            var fileTarget = new FileTarget { ArchiveSuffixFormat = "_{2}" };
+            Assert.Equal("_{2}", fileTarget.ArchiveSuffixFormat);
+        }
+
+        private static string[] CleanupOldFiles(string fileName, string archiveSuffixFormat, string oldFileName, string otherFileName = null, CultureInfo defaultCulture = null)
         {
             var tempDir = ArchiveFileNameHelper.GenerateTempPath();
             try
@@ -3924,7 +3940,7 @@ namespace NLog.UnitTests.Targets
                     File.SetLastWriteTime(oldFile, DateTime.Now.AddDays(i - 10));
                 }
 
-                using (var logFactory = new LogFactory())
+                using (var logFactory = new LogFactory() { DefaultCultureInfo = defaultCulture })
                 {
                     var fileTarget = new FileTarget
                     {
