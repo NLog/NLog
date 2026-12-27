@@ -152,17 +152,11 @@ namespace NLog.Conditions
                 }
             }
 
-            // Promote to the highest typecode value (except string)
-            if (leftTypeCode == TypeCode.String || (rightTypeCode > leftTypeCode && rightTypeCode != TypeCode.String))
-            {
-                if (TryConvert(ref leftValue, rightValue.GetType()))
-                    return StringComparer.Ordinal.Compare(leftValue, rightValue);
-            }
-            else
-            {
-                if (TryConvert(ref rightValue, leftValue.GetType()))
-                    return StringComparer.Ordinal.Compare(leftValue, rightValue);
-            }
+            // Promote to the highest typecode value (except string).
+            var promoteLeft = leftTypeCode == TypeCode.String ||
+                              (rightTypeCode > leftTypeCode && rightTypeCode != TypeCode.String);
+            if (promoteLeft ? TryConvert(ref leftValue, rightValue.GetType()) : TryConvert(ref rightValue, leftValue.GetType()))
+                return StringComparer.Ordinal.Compare(leftValue, rightValue);
 
             // Convert both sides to string and compare.
             if (TryConvert(ref leftValue, typeof(string)) && TryConvert(ref rightValue, typeof(string)))
