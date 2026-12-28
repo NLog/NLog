@@ -91,6 +91,8 @@ namespace NLog.Targets.FileArchiveHandlers
 
                 int fileWildcardStartIndex = fileWildcard.IndexOf('*');
                 int fileWildcardEndIndex = (fileWildcardStartIndex >= 0 && fileWildcardStartIndex == fileWildcard.LastIndexOf('*')) ? fileWildcard.Length - fileWildcardStartIndex : -1;
+                if (!parseArchiveSequenceNo && _fileTarget._archiveSuffixFormatHasLetters)
+                    fileWildcardEndIndex = -1;  // Archive-files can have letters, so letters cannot be used to recognize files from other targets
 
                 bool oldFilesDeleted = false;
                 foreach (var cleanupFileInfo in FileInfoDateTime.CleanupFiles(fileInfos, maxArchiveFiles, _fileTarget.MaxArchiveDays, fileWildcardStartIndex, fileWildcardEndIndex, parseArchiveSequenceNo, excludeFileName))
@@ -248,7 +250,7 @@ namespace NLog.Targets.FileArchiveHandlers
                 {
                     var archiveFileName = fileInfo.Name;
 
-                    if (ExcludeFileName(archiveFileName, fileWildcardStartIndex, fileWildcardEndIndex, true, null))
+                    if (ExcludeFileName(archiveFileName, fileWildcardStartIndex, fileWildcardEndIndex, null))
                         continue;
 
                     if (TryParseStartSequenceNumber(archiveFileName, fileWildcardStartIndex, fileWildcardEndIndex, out var archiveSequenceNo))
@@ -272,7 +274,7 @@ namespace NLog.Targets.FileArchiveHandlers
                 if (fileInfos.Length == 1)
                 {
                     var archiveFileName = fileInfos[0].Name;
-                    if (ExcludeFileName(archiveFileName, fileWildcardStartIndex, fileWildcardEndIndex, parseArchiveSequenceNo, excludeFileName))
+                    if (ExcludeFileName(archiveFileName, fileWildcardStartIndex, fileWildcardEndIndex, excludeFileName))
                     {
                         yield break;
                     }
@@ -287,7 +289,7 @@ namespace NLog.Targets.FileArchiveHandlers
                 foreach (var fileInfo in fileInfos)
                 {
                     var archiveFileName = fileInfo.Name;
-                    if (ExcludeFileName(archiveFileName, fileWildcardStartIndex, fileWildcardEndIndex, parseArchiveSequenceNo, excludeFileName))
+                    if (ExcludeFileName(archiveFileName, fileWildcardStartIndex, fileWildcardEndIndex, excludeFileName))
                         continue;
 
                     var fileCreatedTimeUtc = FileInfoHelper.LookupValidFileCreationTimeUtc(fileInfo);
@@ -311,9 +313,9 @@ namespace NLog.Targets.FileArchiveHandlers
                 }
             }
 
-            private static bool ExcludeFileName(string archiveFileName, int fileWildcardStartIndex, int fileWildcardEndIndex, bool parseArchiveSequenceNo, string? excludeFileName)
+            private static bool ExcludeFileName(string archiveFileName, int fileWildcardStartIndex, int fileWildcardEndIndex, string? excludeFileName)
             {
-                if (fileWildcardStartIndex >= 0 && fileWildcardEndIndex > 0 && parseArchiveSequenceNo)
+                if (fileWildcardStartIndex >= 0 && fileWildcardEndIndex > 0)
                 {
                     for (int i = fileWildcardStartIndex; i <= archiveFileName.Length - fileWildcardEndIndex; ++i)
                     {
