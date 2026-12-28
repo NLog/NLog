@@ -469,7 +469,10 @@ namespace NLog.Common
         /// <returns><see langword="true"/> if logging is enabled; otherwise, <see langword="false"/>.</returns>
         private static bool IsLogLevelEnabled(LogLevel logLevel)
         {
-            return _logLevel is not null && logLevel is not null && _logLevel.Ordinal <= logLevel.Ordinal;
+            var currentLogLevel = _logLevel;
+            return currentLogLevel is not null &&
+                   logLevel is not null &&
+                   currentLogLevel.Ordinal <= logLevel.Ordinal;
         }
 
         private static void CreateDirectoriesIfNeeded(string filename)

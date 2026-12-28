@@ -264,9 +264,9 @@ namespace NLog.LayoutRenderers
                     if (currentLevel < MaxInnerExceptionLevel)
                     {
                         currentLevel = AppendInnerExceptionTree(primaryException, currentLevel, builder);
-                        if (currentLevel < MaxInnerExceptionLevel && (primaryException as AggregateException)?.InnerExceptions.Count > 1)
+                        if (currentLevel < MaxInnerExceptionLevel && primaryException is AggregateException primaryAggregate && primaryAggregate.InnerExceptions?.Count > 1)
                         {
-                            AppendAggregateException(primaryException, aggregateException, currentLevel, builder);
+                            AppendAggregateException(primaryAggregate, currentLevel, builder);
                         }
                     }
                 }
@@ -301,7 +301,7 @@ namespace NLog.LayoutRenderers
             return aggregateException;
         }
 
-        private void AppendAggregateException(Exception primaryException, AggregateException aggregateException, int currentLevel, StringBuilder builder)
+        private void AppendAggregateException(AggregateException aggregateException, int currentLevel, StringBuilder builder)
         {
             //Memory profiling pointed out that using a foreach-loop was allocating
             var innerExceptions = aggregateException.Flatten().InnerExceptions;
@@ -311,7 +311,7 @@ namespace NLog.LayoutRenderers
                 if (currentLevel >= MaxInnerExceptionLevel)
                     break;
 
-                if (ReferenceEquals(currentException, primaryException.InnerException))
+                if (ReferenceEquals(currentException, aggregateException.InnerException))
                     continue; // Skip firstException when it is innerException
 
                 if (currentException is null)

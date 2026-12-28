@@ -201,6 +201,7 @@ namespace NLog.UnitTests.Conditions
         {
             AssertEvaluationResult(true, "1 < 2");
             AssertEvaluationResult(false, "1 < 1");
+            AssertEvaluationResult(true, "1 < 1.1");
 
             AssertEvaluationResult(true, "2 > 1");
             AssertEvaluationResult(false, "1 > 1");
