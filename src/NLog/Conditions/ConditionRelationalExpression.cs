@@ -132,8 +132,9 @@ namespace NLog.Conditions
             if (ReferenceEquals(leftValue, rightValue))
                 return 0;
 
+            System.Collections.IComparer valueComparer = StringComparer.Ordinal;
             if (leftValue is null || rightValue is null || leftValue.GetType() == rightValue.GetType())
-                return StringComparer.Ordinal.Compare(leftValue, rightValue);
+                return valueComparer.Compare(leftValue, rightValue);
 
             var leftTypeCode = Convert.GetTypeCode(leftValue);
             var rightTypeCode = Convert.GetTypeCode(rightValue);
@@ -141,7 +142,7 @@ namespace NLog.Conditions
             {
                 try
                 {
-                    if (IsFloatingPoint(leftTypeCode) || IsFloatingPoint(rightTypeCode))
+                    if (IsFloatingPoint(leftTypeCode, rightTypeCode))
                         return Convert.ToDouble(leftValue, CultureInfo.InvariantCulture).CompareTo(Convert.ToDouble(rightValue, CultureInfo.InvariantCulture));
                     else
                         return ConvertToDecimal(leftValue, leftTypeCode, rightTypeCode).CompareTo(ConvertToDecimal(rightValue, rightTypeCode, leftTypeCode));
@@ -157,12 +158,12 @@ namespace NLog.Conditions
                 var promoteLeft = leftTypeCode == TypeCode.String ||
                                   (rightTypeCode > leftTypeCode && rightTypeCode != TypeCode.String);
                 if (promoteLeft ? TryConvert(ref leftValue, rightValue.GetType()) : TryConvert(ref rightValue, leftValue.GetType()))
-                    return StringComparer.Ordinal.Compare(leftValue, rightValue);
+                    return valueComparer.Compare(leftValue, rightValue);
             }
 
             // Convert both sides to string and compare.
             if (TryConvert(ref leftValue, typeof(string)) && TryConvert(ref rightValue, typeof(string)))
-                return StringComparer.Ordinal.Compare(leftValue, rightValue);
+                return valueComparer.Compare(leftValue, rightValue);
 
             InternalLogger.Debug("Cannot find common type for '{0}' and '{1}'", leftValue.GetType(), rightValue.GetType());
             return null;
@@ -173,6 +174,12 @@ namespace NLog.Conditions
             return typeCode == TypeCode.String && otherTypeCode != TypeCode.Decimal
                 ? decimal.Parse(value.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture)    // Excludes AllowThousands when integer-values
                 : Convert.ToDecimal(value, CultureInfo.InvariantCulture);
+        }
+
+        private static bool IsFloatingPoint(TypeCode typeCode, TypeCode otherTypeCode)
+        {
+            return typeCode == TypeCode.Double || typeCode == TypeCode.Single
+                || otherTypeCode == TypeCode.Double || otherTypeCode == TypeCode.Single;
         }
 
         private static bool IsNumericKind(TypeCode typeCode, object value)
@@ -196,11 +203,6 @@ namespace NLog.Conditions
                 default:
                     return false;
             }
-        }
-
-        private static bool IsFloatingPoint(TypeCode typeCode)
-        {
-            return typeCode == TypeCode.Double || typeCode == TypeCode.Single;
         }
 
         private static bool TryConvert(ref object val, Type targetType)
