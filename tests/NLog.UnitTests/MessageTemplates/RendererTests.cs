@@ -148,6 +148,17 @@ namespace NLog.UnitTests.MessageTemplates
             RenderAndTest(input, culture, new object[] { dto }, expected);
         }
 
+        [Fact]
+        public void RenderAlignmentAboveShortMaxValue()
+        {
+            // Alignment was stored in a short, so 32768 wrapped to -32768 and padded on the wrong side.
+            var logEventInfo = new LogEventInfo(LogLevel.Info, "Logger", CultureInfo.InvariantCulture, "{car,32768}", new object[] { "x" });
+            logEventInfo.SetMessageFormatter(new NLog.Internal.LogMessageTemplateFormatter(new LogFactory(), true, false).MessageFormatter, null);
+
+            Assert.Equal(32768, logEventInfo.FormattedMessage.Length);
+            Assert.EndsWith("x", logEventInfo.FormattedMessage);
+        }
+
         private static void RenderAndTest(string input, CultureInfo culture, object[] args, string expected, LogFactory logFactory = null)
         {
             var logEventInfoAlways = new LogEventInfo(LogLevel.Info, "Logger", culture, input, args);

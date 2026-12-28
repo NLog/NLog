@@ -114,7 +114,7 @@ namespace NLog.MessageTemplates
 
             try
             {
-                short holeIndex = 0;
+                int holeIndex = 0;
                 TemplateEnumerator templateEnumerator = new TemplateEnumerator(template);
                 while (templateEnumerator.MoveNext())
                 {
@@ -172,21 +172,20 @@ namespace NLog.MessageTemplates
             }
         }
 
-        private static short GetMaxHoleIndex(short maxHoleIndex, short holeIndex)
+        private static int GetMaxHoleIndex(int maxHoleIndex, int holeIndex)
         {
             if (maxHoleIndex == 0)
                 maxHoleIndex++;
             if (maxHoleIndex <= holeIndex)
             {
-                maxHoleIndex = holeIndex;
-                maxHoleIndex++;
+                maxHoleIndex = holeIndex == int.MaxValue ? int.MaxValue : holeIndex + 1;
             }
             return maxHoleIndex;
         }
 
-        private static object? GetHoleValueSafe(object?[] parameters, short holeIndex, ref bool isValidTemplate)
+        private static object? GetHoleValueSafe(object?[] parameters, int holeIndex, ref bool isValidTemplate)
         {
-            if (parameters.Length > holeIndex)
+            if (holeIndex >= 0 && parameters.Length > holeIndex)
             {
                 return parameters[holeIndex];
             }

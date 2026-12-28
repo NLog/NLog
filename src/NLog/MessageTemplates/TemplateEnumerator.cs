@@ -195,7 +195,7 @@ namespace NLog.MessageTemplates
             Skip('}');
 
             _currentLiteral = new Literal(_literalLength, _position + literalOffset);
-            _currentHole = new Hole(name, format, type, (short)parameterIndex, (short)alignment);
+            _currentHole = new Hole(name, format, type, parameterIndex, alignment);
             _literalLength = 0;
         }
 
@@ -381,6 +381,8 @@ namespace NLog.MessageTemplates
 
             for (int x = 1; x < 10; x++)
             {
+                if (i > (int.MaxValue - (c - '0')) / 10)
+                    throw new TemplateParserException("Integer value is too large", _position, _template);
                 i = i * 10 + (c - '0');
                 _position++;
                 c = Peek();
