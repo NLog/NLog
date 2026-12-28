@@ -313,7 +313,7 @@ namespace NLog.Conditions
             _tokenizer.GetNextToken();
             if (numberString.IndexOf('.') >= 0)
             {
-                var d = double.Parse(numberString, CultureInfo.InvariantCulture);
+                var d = decimal.Parse(numberString, CultureInfo.InvariantCulture);
                 return new ConditionLiteralExpression(negative ? -d : d);
             }
 

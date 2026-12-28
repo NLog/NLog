@@ -1,4 +1,4 @@
-//
+﻿//
 // Copyright (c) 2004-2024 Jaroslaw Kowalski <jaak@jkowalski.net>, Kim Christensen, Julian Verdurmen
 //
 // All rights reserved.
@@ -34,9 +34,9 @@
 namespace NLog.Conditions
 {
     using System;
-    using System.Collections.Generic;
     using System.Globalization;
     using NLog.Common;
+    using NLog.Internal;
 
     /// <summary>
     /// Condition relational (<b>==</b>, <b>!=</b>, <b>&lt;</b>, <b>&lt;=</b>,
@@ -93,205 +93,146 @@ namespace NLog.Conditions
         /// <summary>
         /// Compares the specified values using specified relational operator.
         /// </summary>
-        /// <param name="leftValue">The first value.</param>
-        /// <param name="rightValue">The second value.</param>
-        /// <param name="relationalOperator">The relational operator.</param>
-        /// <returns>Result of the given relational operator.</returns>
         private static bool Compare(object? leftValue, object? rightValue, ConditionRelationalOperator relationalOperator)
         {
-            System.Collections.IComparer comparer = StringComparer.Ordinal;
-            PromoteTypes(ref leftValue, ref rightValue);
+            var result = CompareValues(leftValue, rightValue);
+            if (!result.HasValue)
+            {
+                // Incomparable types behave like double.NaN: only != is true
+                return relationalOperator == ConditionRelationalOperator.NotEqual;
+            }
+
             switch (relationalOperator)
             {
                 case ConditionRelationalOperator.Equal:
-                    return comparer.Compare(leftValue, rightValue) == 0;
+                    return result == 0;
 
                 case ConditionRelationalOperator.NotEqual:
-                    return comparer.Compare(leftValue, rightValue) != 0;
+                    return result != 0;
 
                 case ConditionRelationalOperator.Greater:
-                    return comparer.Compare(leftValue, rightValue) > 0;
+                    return result > 0;
 
                 case ConditionRelationalOperator.GreaterOrEqual:
-                    return comparer.Compare(leftValue, rightValue) >= 0;
+                    return result >= 0;
 
                 case ConditionRelationalOperator.LessOrEqual:
-                    return comparer.Compare(leftValue, rightValue) <= 0;
+                    return result <= 0;
 
                 case ConditionRelationalOperator.Less:
-                    return comparer.Compare(leftValue, rightValue) < 0;
+                    return result < 0;
 
                 default:
                     throw new NotSupportedException($"Relational operator {relationalOperator} is not supported.");
             }
         }
 
-        /// <summary>
-        /// Promote values to the type needed for the comparison, e.g. parse a string to int.
-        /// </summary>
-        /// <param name="leftValue"></param>
-        /// <param name="rightValue"></param>
-        private static void PromoteTypes(ref object? leftValue, ref object? rightValue)
+        private static int? CompareValues(object? leftValue, object? rightValue)
         {
-            if (ReferenceEquals(leftValue, rightValue) || leftValue is null || rightValue is null)
-            {
-                return;
-            }
+            if (ReferenceEquals(leftValue, rightValue))
+                return 0;
 
-            var leftType = leftValue.GetType();
-            var rightType = rightValue.GetType();
-            if (leftType == rightType)
-            {
-                return;
-            }
+            System.Collections.IComparer valueComparer = StringComparer.Ordinal;
+            if (leftValue is null || rightValue is null || leftValue.GetType() == rightValue.GetType())
+                return valueComparer.Compare(leftValue, rightValue);
 
-            //types are not equal
-            var leftTypeOrder = GetOrder(leftType);
-            var rightTypeOrder = GetOrder(rightType);
-
-            if (leftTypeOrder < rightTypeOrder)
+            var leftTypeCode = Convert.GetTypeCode(leftValue);
+            var rightTypeCode = Convert.GetTypeCode(rightValue);
+            if (IsNumericKind(leftTypeCode, leftValue) && IsNumericKind(rightTypeCode, rightValue))
             {
-                // first try promote right value with left type
-                if (TryPromoteTypes(ref rightValue, leftType, ref leftValue, rightType)) return;
+                try
+                {
+                    if (IsFloatingPoint(leftTypeCode, rightTypeCode))
+                        return Convert.ToDouble(leftValue, CultureInfo.InvariantCulture).CompareTo(Convert.ToDouble(rightValue, CultureInfo.InvariantCulture));
+                    else
+                        return ConvertToDecimal(leftValue, leftTypeCode, rightTypeCode).CompareTo(ConvertToDecimal(rightValue, rightTypeCode, leftTypeCode));
+                }
+                catch (Exception ex)
+                {
+                    InternalLogger.Debug("numeric comparison of {0} and {1} failed - {2}", leftValue, rightValue, ex.Message);
+                }
             }
             else
             {
-                // otherwise try promote leftValue with right type
-                if (TryPromoteTypes(ref leftValue, rightType, ref rightValue, leftType)) return;
+                // Promote to the highest typecode value (except string).
+                var promoteLeft = leftTypeCode == TypeCode.String ||
+                                  (rightTypeCode > leftTypeCode && rightTypeCode != TypeCode.String);
+                if (promoteLeft ? TryConvert(ref leftValue, rightValue.GetType()) : TryConvert(ref rightValue, leftValue.GetType()))
+                    return valueComparer.Compare(leftValue, rightValue);
             }
 
-            throw new ConditionEvaluationException($"Cannot find common type for '{leftType.Name}' and '{rightType.Name}'.");
+            // Convert both sides to string and compare.
+            if (TryConvert(ref leftValue, typeof(string)) && TryConvert(ref rightValue, typeof(string)))
+                return valueComparer.Compare(leftValue, rightValue);
+
+            InternalLogger.Debug("Cannot find common type for '{0}' and '{1}'", leftValue.GetType(), rightValue.GetType());
+            return null;
         }
 
-        /// <summary>
-        /// Promotes <paramref name="val"/> to type
-        /// </summary>
-        /// <param name="val"></param>
-        /// <param name="type1"></param>
-        /// <returns>success?</returns>
-        private static bool TryPromoteType(ref object val, Type type1)
+        private static decimal ConvertToDecimal(object value, TypeCode typeCode, TypeCode otherTypeCode)
+        {
+            return typeCode == TypeCode.String && otherTypeCode != TypeCode.Decimal
+                ? decimal.Parse(value.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture)    // Excludes AllowThousands when integer-values
+                : Convert.ToDecimal(value, CultureInfo.InvariantCulture);
+        }
+
+        private static bool IsFloatingPoint(TypeCode typeCode, TypeCode otherTypeCode)
+        {
+            return typeCode == TypeCode.Double || typeCode == TypeCode.Single
+                || otherTypeCode == TypeCode.Double || otherTypeCode == TypeCode.Single;
+        }
+
+        private static bool IsNumericKind(TypeCode typeCode, object value)
+        {
+            switch (typeCode)
+            {
+                case TypeCode.Byte:
+                case TypeCode.SByte:
+                case TypeCode.Int16:
+                case TypeCode.UInt16:
+                case TypeCode.Int32:
+                case TypeCode.UInt32:
+                case TypeCode.Int64:
+                case TypeCode.UInt64:
+                    return !(value is Enum);
+                case TypeCode.Decimal:
+                case TypeCode.Single:
+                case TypeCode.Double:
+                case TypeCode.String:
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        private static bool TryConvert(ref object val, Type targetType)
         {
             try
             {
-                if (type1 == typeof(DateTime))
-                {
-                    val = Convert.ToDateTime(val, CultureInfo.InvariantCulture);
-                    return true;
-                }
-
-                if (type1 == typeof(double))
-                {
-                    val = Convert.ToDouble(val, CultureInfo.InvariantCulture);
-                    return true;
-                }
-                if (type1 == typeof(float))
-                {
-                    val = Convert.ToSingle(val, CultureInfo.InvariantCulture);
-                    return true;
-                }
-
-                if (type1 == typeof(decimal))
-                {
-                    val = Convert.ToDecimal(val, CultureInfo.InvariantCulture);
-                    return true;
-                }
-
-                if (type1 == typeof(long))
-                {
-                    val = Convert.ToInt64(val, CultureInfo.InvariantCulture);
-                    return true;
-                }
-
-                if (type1 == typeof(int))
-                {
-                    val = Convert.ToInt32(val, CultureInfo.InvariantCulture);
-                    return true;
-                }
-
-                if (type1 == typeof(bool))
-                {
-                    val = Convert.ToBoolean(val, CultureInfo.InvariantCulture);
-                    return true;
-                }
-
-                if (type1 == typeof(LogLevel))
-                {
-                    string strval = Convert.ToString(val, CultureInfo.InvariantCulture) ?? string.Empty;
-                    val = LogLevel.FromString(strval);
-                    return true;
-                }
-
-                if (type1 == typeof(string))
-                {
+                if (targetType == typeof(string))
                     val = Convert.ToString(val, CultureInfo.InvariantCulture) ?? string.Empty;
-                    return true;
-                }
+                else if (targetType == typeof(bool))
+                    val = Convert.ToBoolean(val, CultureInfo.InvariantCulture);
+                else if (targetType == typeof(LogLevel))
+                    val = LogLevel.FromString(Convert.ToString(val, CultureInfo.InvariantCulture) ?? string.Empty);
+                else if (targetType == typeof(DateTime))
+                    val = Convert.ToDateTime(val, CultureInfo.InvariantCulture);
+                else if (targetType.IsEnum && ConversionHelpers.TryParseEnum(Convert.ToString(val, CultureInfo.InvariantCulture) ?? string.Empty, targetType, out var enumValue) && enumValue != null)
+                    val = enumValue;
+                else if (typeof(IConvertible).IsAssignableFrom(targetType) && val is IConvertible)
+                    val = Convert.ChangeType(val, targetType, CultureInfo.InvariantCulture);
+                else
+                    return false;
+                return true;
             }
             catch (Exception ex)
             {
-                InternalLogger.Debug("conversion of {0} to {1} failed - {2}", val, type1.Name, ex.Message);
+                if (ex.MustBeRethrownImmediately())
+                    throw;
+
+                InternalLogger.Debug("conversion of {0} to {1} failed - {2}", val, targetType.Name, ex.Message);
+                return false;
             }
-            return false;
-        }
-
-        /// <summary>
-        /// Try to promote both values. First try to promote <paramref name="val1"/> to <paramref name="type1"/>,
-        ///  when failed, try <paramref name="val2"/> to <paramref name="type2"/>.
-        /// </summary>
-        /// <returns></returns>
-        private static bool TryPromoteTypes(ref object val1, Type type1, ref object val2, Type type2)
-        {
-            return TryPromoteType(ref val1, type1) || TryPromoteType(ref val2, type2);
-        }
-
-        /// <summary>
-        /// Get the order for the type for comparison.
-        /// </summary>
-        /// <param name="type1"></param>
-        /// <returns>index, 0 to max int. Lower is first</returns>
-        private static int GetOrder(Type type1)
-        {
-            int order;
-            var success = TypePromoteOrder.TryGetValue(type1, out order);
-            if (success)
-            {
-                return order;
-            }
-            //not found, try as last
-            return int.MaxValue;
-        }
-
-        /// <summary>
-        /// Dictionary from type to index. Lower index should be tested first.
-        /// </summary>
-        private static Dictionary<Type, int> TypePromoteOrder = BuildTypeOrderDictionary();
-
-        /// <summary>
-        /// Build the dictionary needed for the order of the types.
-        /// </summary>
-        /// <returns></returns>
-        private static Dictionary<Type, int> BuildTypeOrderDictionary()
-        {
-            var list = new []
-            {
-                typeof(DateTime),
-                typeof(double),
-                typeof(float),
-                typeof(decimal),
-                typeof(long),
-                typeof(int),
-                typeof(bool),
-                typeof(LogLevel),
-                typeof(string),
-            };
-
-            var dict = new Dictionary<Type, int>(list.Length);
-            for (int i = 0; i < list.Length; i++)
-            {
-                dict.Add(list[i], i);
-            }
-            return dict;
-
         }
 
         /// <summary>

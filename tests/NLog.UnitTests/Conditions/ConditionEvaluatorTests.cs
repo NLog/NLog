@@ -68,6 +68,7 @@ namespace NLog.UnitTests.Conditions
             AssertEvaluationResult(false, "ends-with('foobar','foo')");
             AssertEvaluationResult(0, "length('')");
             AssertEvaluationResult(4, "length('${level}')");
+            AssertEvaluationResult(true, "length('${counter}') > 0");
             AssertEvaluationResult(false, "equals(1, 2)");
             AssertEvaluationResult(true, "equals(3.14, 3.14)");
             AssertEvaluationResult(true, "contains('foobar','ooba')");
@@ -146,9 +147,9 @@ namespace NLog.UnitTests.Conditions
             AssertEvaluationResult(null, "null");
             AssertEvaluationResult(0, "0");
             AssertEvaluationResult(3, "3");
-            AssertEvaluationResult(3.1415, "3.1415");
+            AssertEvaluationResult(3.1415m, "3.1415");
             AssertEvaluationResult(-1, "-1");
-            AssertEvaluationResult(-3.1415, "-3.1415");
+            AssertEvaluationResult(-3.1415m, "-3.1415");
             AssertEvaluationResult(true, "true");
             AssertEvaluationResult(false, "false");
             AssertEvaluationResult(string.Empty, "''");
@@ -176,6 +177,23 @@ namespace NLog.UnitTests.Conditions
             AssertEvaluationResult(LogLevel.Warn, "level");
             AssertEvaluationResult("some message", "message");
             AssertEvaluationResult("MyCompany.Product.Class", "logger");
+
+            AssertEvaluationResult(true, "'Warn' == level");
+            AssertEvaluationResult(true, "level == 'Warn'");
+            AssertEvaluationResult(false, "'${event-properties:DecimalValue}' > 10");
+            AssertEvaluationResult(false, "'${event-properties:DoubleValue}' > 10");
+            AssertEvaluationResult(true, "'${event-properties:IntValue}' > 10");
+            AssertEvaluationResult(true, "'${event-properties:IntValue}' > '100,0'");   // Invalid culture formating will falback to string-compare
+            AssertEvaluationResult(true, "'${event-properties:UIntValue}' > 10");
+            AssertEvaluationResult(true, "'${event-properties:LongValue}' > 10");
+            AssertEvaluationResult(true, "'${event-properties:ULongValue}' > 10");
+            AssertEvaluationResult(true, "'${event-properties:BooleanValue}' == true");
+            AssertEvaluationResult(true, "'${event-properties:BooleanValue}' == 1");
+            AssertEvaluationResult(false, "'${event-properties:BooleanValue}' == 0");
+            AssertEvaluationResult(false, "'${event-properties:BooleanValue}' == 10");
+            AssertEvaluationResult(true, "'${event-properties:EnumValue}' == 'monday'");
+
+            AssertEvaluationResult(true, "ends-with('${date:format=dddd}', 'day')");
         }
 
         [Fact]
@@ -306,7 +324,8 @@ namespace NLog.UnitTests.Conditions
         {
             var factories = SetupConditionMethods();
 
-            Assert.Throws<ConditionEvaluationException>(() => ConditionParser.ParseExpression("GetGuid() == ToInt16(1)", factories).Evaluate(CreateWellKnownContext()));
+            Assert.Equal(false, ConditionParser.ParseExpression("GetGuid() == ToInt16(1)", factories).Evaluate(CreateWellKnownContext()));
+            Assert.Equal(true, ConditionParser.ParseExpression("GetGuid() != ToInt16(1)", factories).Evaluate(CreateWellKnownContext()));
         }
 
         [Fact]
@@ -392,17 +411,17 @@ namespace NLog.UnitTests.Conditions
         private static ConfigurationItemFactory SetupConditionMethods()
         {
             var factories = new ConfigurationItemFactory();
-            factories.ConditionMethodFactory.RegisterDefinition("GetGuid", typeof(MyConditionMethods).GetMethod("GetGuid"));
-            factories.ConditionMethodFactory.RegisterDefinition("ToInt16", typeof(MyConditionMethods).GetMethod("ToInt16"));
-            factories.ConditionMethodFactory.RegisterDefinition("ToInt32", typeof(MyConditionMethods).GetMethod("ToInt32"));
-            factories.ConditionMethodFactory.RegisterDefinition("ToInt64", typeof(MyConditionMethods).GetMethod("ToInt64"));
-            factories.ConditionMethodFactory.RegisterDefinition("ToDouble", typeof(MyConditionMethods).GetMethod("ToDouble"));
-            factories.ConditionMethodFactory.RegisterDefinition("ToSingle", typeof(MyConditionMethods).GetMethod("ToSingle"));
-            factories.ConditionMethodFactory.RegisterDefinition("ToDateTime", typeof(MyConditionMethods).GetMethod("ToDateTime"));
-            factories.ConditionMethodFactory.RegisterDefinition("ToDecimal", typeof(MyConditionMethods).GetMethod("ToDecimal"));
-            factories.ConditionMethodFactory.RegisterDefinition("IsValid", typeof(MyConditionMethods).GetMethod("IsValid"));
-            factories.ConditionMethodFactory.RegisterDefinition("DoubleEquals", typeof(MyConditionMethods).GetMethod("DoubleEquals"));
-            factories.ConditionMethodFactory.RegisterDefinition("ManyParameters", typeof(MyConditionMethods).GetMethod("ManyParameters"));
+            factories.ConditionMethodFactory.RegisterDefinition("GetGuid", typeof(MyConditionMethods).GetMethod(nameof(MyConditionMethods.GetGuid)));
+            factories.ConditionMethodFactory.RegisterDefinition("ToInt16", typeof(MyConditionMethods).GetMethod(nameof(MyConditionMethods.ToInt16)));
+            factories.ConditionMethodFactory.RegisterDefinition("ToInt32", typeof(MyConditionMethods).GetMethod(nameof(MyConditionMethods.ToInt32)));
+            factories.ConditionMethodFactory.RegisterDefinition("ToInt64", typeof(MyConditionMethods).GetMethod(nameof(MyConditionMethods.ToInt64)));
+            factories.ConditionMethodFactory.RegisterDefinition("ToDouble", typeof(MyConditionMethods).GetMethod(nameof(MyConditionMethods.ToDouble)));
+            factories.ConditionMethodFactory.RegisterDefinition("ToSingle", typeof(MyConditionMethods).GetMethod(nameof(MyConditionMethods.ToSingle)));
+            factories.ConditionMethodFactory.RegisterDefinition("ToDateTime", typeof(MyConditionMethods).GetMethod(nameof(MyConditionMethods.ToDateTime)));
+            factories.ConditionMethodFactory.RegisterDefinition("ToDecimal", typeof(MyConditionMethods).GetMethod(nameof(MyConditionMethods.ToDecimal)));
+            factories.ConditionMethodFactory.RegisterDefinition("IsValid", typeof(MyConditionMethods).GetMethod(nameof(MyConditionMethods.IsValid)));
+            factories.ConditionMethodFactory.RegisterDefinition("DoubleEquals", typeof(MyConditionMethods).GetMethod(nameof(MyConditionMethods.DoubleEquals)));
+            factories.ConditionMethodFactory.RegisterDefinition("ManyParameters", typeof(MyConditionMethods).GetMethod(nameof(MyConditionMethods.ManyParameters)));
             return factories;
         }
 
@@ -422,7 +441,14 @@ namespace NLog.UnitTests.Conditions
                 Message = "some message",
                 LoggerName = "MyCompany.Product.Class"
             };
-
+            context.Properties["DecimalValue"] = 4.2m;
+            context.Properties["DoubleValue"] = 4.2;
+            context.Properties["IntValue"] = 42;
+            context.Properties["LongValue"] = 42L;
+            context.Properties["UIntValue"] = 42U;
+            context.Properties["ULongValue"] = 42UL;
+            context.Properties["EnumValue"] = DayOfWeek.Monday;
+            context.Properties["BooleanValue"] = true;
             return context;
         }
 
