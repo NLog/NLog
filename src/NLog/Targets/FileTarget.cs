@@ -587,8 +587,8 @@ namespace NLog.Targets
 
             if (_archiveSuffixFormat != null)
             {
-                StringFormat_ArchiveSuffixFormat(int.MaxValue, DateTime.MaxValue, true);
-                _archiveSuffixFormatHasLetters = ArchiveSuffixFormatHasLetters();   // DefaultCultureInfo can be unknown when property was assigned
+                // Verify that string.Format can handle specified ArchiveSuffixFormat
+                StringFormat_ArchiveSuffixFormat(int.MaxValue, DateTime.MaxValue, allowThrow: true);
             }
 
             if (OpenFileMonitorIntervalSeconds > 0)
