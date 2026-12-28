@@ -52,6 +52,9 @@ namespace NLog.LayoutRenderers
     [ThreadAgnosticImmutable]
     public class AllEventPropertiesLayoutRenderer : LayoutRenderer
     {
+        private const string KeyPlaceholder = "[key]";
+        private const string ValuePlaceholder = "[value]";
+
         private string _format;
         private string? _formatPrefix;
         private string? _formatMiddle;
@@ -124,21 +127,26 @@ namespace NLog.LayoutRenderers
             get => _format;
             set
             {
-                if (string.IsNullOrEmpty(value) || value.IndexOf("[key]", StringComparison.Ordinal) < 0)
+                if (string.IsNullOrEmpty(value))
                     throw new ArgumentException("Invalid format: [key] placeholder is missing.");
 
-                if (value.IndexOf("[value]", StringComparison.Ordinal) < 0)
+                int keyIndex = value.IndexOf(KeyPlaceholder, StringComparison.Ordinal);
+                if (keyIndex < 0)
+                    throw new ArgumentException("Invalid format: [key] placeholder is missing.");
+
+                int valueIndex = value.IndexOf(ValuePlaceholder, StringComparison.Ordinal);
+                if (valueIndex < 0)
                     throw new ArgumentException("Invalid format: [value] placeholder is missing.");
 
                 _format = value;
 
-                var formatSplit = _format.Split(new[] { "[key]", "[value]" }, StringSplitOptions.None);
+                var formatSplit = value.Split(new[] { KeyPlaceholder, ValuePlaceholder }, StringSplitOptions.None);
                 if (formatSplit.Length == 3)
                 {
                     _formatPrefix = formatSplit[0];
                     _formatMiddle = formatSplit[1];
                     _formatSuffix = formatSplit[2];
-                    _formatValueFirst = _format.IndexOf("[value]", StringComparison.Ordinal) < _format.IndexOf("[key]", StringComparison.Ordinal);
+                    _formatValueFirst = valueIndex < keyIndex;
                 }
                 else
                 {
@@ -224,8 +232,8 @@ namespace NLog.LayoutRenderers
             {
                 var key = Convert.ToString(propertyKey, formatProvider);
                 var value = Convert.ToString(propertyValue, formatProvider);
-                var pair = Format.Replace("[key]", key)
-                                 .Replace("[value]", value);
+                var pair = Format.Replace(KeyPlaceholder, key)
+                                 .Replace(ValuePlaceholder, value);
                 builder.Append(pair);
             }
             else
