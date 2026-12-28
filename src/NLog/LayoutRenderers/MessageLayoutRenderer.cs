@@ -94,7 +94,7 @@ namespace NLog.LayoutRenderers
 
             if (WithException && logEvent.Exception != null)
             {
-                Exception primaryException = GetPrimaryException(logEvent.Exception);
+                Exception primaryException = ExceptionLayoutRenderer.GetPrimaryException(logEvent.Exception);
                 if (!exceptionOnly)
                     builder.Append(ExceptionSeparator);
 
@@ -123,30 +123,6 @@ namespace NLog.LayoutRenderers
                     AppendExceptionToString(builder, innerException);
                 }
             }
-        }
-
-        private static Exception GetPrimaryException(Exception exception)
-        {
-#if !NET35
-            if (exception is AggregateException aggregateException)
-            {
-                if (aggregateException.InnerExceptions?.Count == 1)
-                {
-                    var innerException = aggregateException.InnerExceptions[0];
-                    if (!(innerException is AggregateException))
-                        return innerException;  // Skip calling Flatten()
-                }
-
-                aggregateException = aggregateException.Flatten();
-                if (aggregateException.InnerExceptions?.Count == 1)
-                {
-                    return aggregateException.InnerExceptions[0];
-                }
-
-                return aggregateException;  // Matches ${exception} default behavior
-            }
-#endif
-            return exception;
         }
 
         string? IStringValueRenderer.GetFormattedString(LogEventInfo logEvent)

@@ -34,6 +34,7 @@
 namespace NLog.Internal
 {
     using System;
+    using NLog.LayoutRenderers;
 
     /// <summary>
     /// FormatProvider that renders an exception-object as $"{ex.GetType()}: {ex.Message}"
@@ -46,35 +47,13 @@ namespace NLog.Internal
         {
             if (arg is Exception exception)
             {
-                exception = GetPrimaryException(exception);
+                exception = ExceptionLayoutRenderer.GetPrimaryException(exception);
                 return $"{exception.GetType().ToString()}: {exception.Message}";
             }
             else
             {
                 return string.Format("{0}", arg);
             }
-        }
-
-        private static Exception GetPrimaryException(Exception exception)
-        {
-#if !NET35
-            if (exception is AggregateException aggregateException)
-            {
-                if (aggregateException.InnerExceptions?.Count == 1)
-                {
-                    var innerException = aggregateException.InnerExceptions[0];
-                    if (!(innerException is AggregateException))
-                        return innerException;  // Skip calling Flatten()
-                }
-
-                aggregateException = aggregateException.Flatten();
-                if (aggregateException.InnerExceptions?.Count == 1)
-                {
-                    return aggregateException.InnerExceptions[0];
-                }
-            }
-#endif
-            return exception;
         }
 
         object? IFormatProvider.GetFormat(Type? formatType)

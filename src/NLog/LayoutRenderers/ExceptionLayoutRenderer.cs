@@ -231,7 +231,32 @@ namespace NLog.LayoutRenderers
 
         private Exception? GetTopException(LogEventInfo logEvent)
         {
-            return BaseException ? logEvent.Exception?.GetBaseException() : logEvent.Exception;
+            var primaryException = BaseException ? logEvent.Exception?.GetBaseException() : logEvent.Exception;
+            return (FlattenException && primaryException != null) ? GetPrimaryException(primaryException) : primaryException;
+        }
+
+        internal static Exception GetPrimaryException(Exception exception)
+        {
+#if !NET35
+            if (exception is AggregateException aggregateException)
+            {
+                if (aggregateException.InnerExceptions?.Count == 1)
+                {
+                    var innerException = aggregateException.InnerExceptions[0];
+                    if (!(innerException is AggregateException))
+                        return innerException;  // Skip calling Flatten()
+                }
+
+                aggregateException = aggregateException.Flatten();
+                if (aggregateException.InnerExceptions?.Count == 1)
+                {
+                    return aggregateException.InnerExceptions[0];
+                }
+
+                return aggregateException;
+            }
+#endif
+            return exception;
         }
 
         /// <inheritdoc/>
@@ -259,7 +284,6 @@ namespace NLog.LayoutRenderers
 #if !NET35
                 if (logEvent.Exception is AggregateException aggregateException)
                 {
-                    primaryException = FlattenException ? GetPrimaryException(aggregateException) : aggregateException;
                     AppendException(primaryException, _formats, builder, aggregateException);
                     if (currentLevel < MaxInnerExceptionLevel)
                     {
@@ -283,24 +307,6 @@ namespace NLog.LayoutRenderers
         }
 
 #if !NET35
-        private static Exception GetPrimaryException(AggregateException aggregateException)
-        {
-            if (aggregateException.InnerExceptions.Count == 1)
-            {
-                var innerException = aggregateException.InnerExceptions[0];
-                if (!(innerException is AggregateException))
-                    return innerException;  // Skip calling Flatten()
-            }
-
-            aggregateException = aggregateException.Flatten();
-            if (aggregateException.InnerExceptions.Count == 1)
-            {
-                return aggregateException.InnerExceptions[0];
-            }
-
-            return aggregateException;
-        }
-
         private void AppendAggregateException(AggregateException aggregateException, int currentLevel, StringBuilder builder)
         {
             //Memory profiling pointed out that using a foreach-loop was allocating
