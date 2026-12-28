@@ -78,6 +78,23 @@ namespace NLog.UnitTests.Layouts
             Assert.Equal("a is 1, hello is world, 17 is 100", result);
         }
 
+        [Theory]
+        [InlineData("[value] is [key]", "1 is a, world is hello, 100 is 17", "3 is pi")]
+        [InlineData("<[value]|[key]>", "<1|a>, <world|hello>, <100|17>", "<3|pi>")]
+        public void CustomFormatWithValueBeforeKey(string format, string expected, string expectedWithPropertyFormat)
+        {
+            var renderer = new AllEventPropertiesLayoutRenderer();
+            renderer.Format = format;
+            var ev = BuildLogEventWithProperties();
+            var evWithPropertyFormat = new LogEventInfo(LogLevel.Info, null, null, "{pi:0}", new object[] { 3.14159265359 });
+
+            var result = renderer.Render(ev);
+            var resultWithPropertyFormat = renderer.Render(evWithPropertyFormat);
+
+            Assert.Equal(expected, result);
+            Assert.Equal(expectedWithPropertyFormat, resultWithPropertyFormat);
+        }
+
         [Fact]
         public void NoProperties()
         {
