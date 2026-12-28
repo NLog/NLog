@@ -147,9 +147,9 @@ namespace NLog.UnitTests.Conditions
             AssertEvaluationResult(null, "null");
             AssertEvaluationResult(0, "0");
             AssertEvaluationResult(3, "3");
-            AssertEvaluationResult(3.1415, "3.1415");
+            AssertEvaluationResult(3.1415m, "3.1415");
             AssertEvaluationResult(-1, "-1");
-            AssertEvaluationResult(-3.1415, "-3.1415");
+            AssertEvaluationResult(-3.1415m, "-3.1415");
             AssertEvaluationResult(true, "true");
             AssertEvaluationResult(false, "false");
             AssertEvaluationResult(string.Empty, "''");
