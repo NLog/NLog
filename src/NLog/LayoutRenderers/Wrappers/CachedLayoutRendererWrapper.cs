@@ -180,7 +180,9 @@ namespace NLog.LayoutRenderers.Wrappers
                         cachedValue = LookupValidCachedValue(logEvent, newCacheKey);
                         if (cachedValue is null)
                         {
-                            _cachedValue = cachedValue = base.RenderInner(logEvent);
+                            var orgCachedValue = _cachedValue;
+                            cachedValue = base.RenderInner(logEvent);
+                            _cachedValue = cachedValue = orgCachedValue != null && orgCachedValue == cachedValue ? orgCachedValue : cachedValue;    // Keep old value when unchanged, so new value can be garbage collected
                             _renderedCacheKey = newCacheKey;
                             _cachedValueExpires = ResolveCachedValueExpires(logEvent.TimeStamp);
                         }
