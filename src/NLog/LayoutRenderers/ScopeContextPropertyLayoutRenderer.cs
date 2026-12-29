@@ -37,6 +37,7 @@ namespace NLog.LayoutRenderers
     using System.Text;
     using NLog.Config;
     using NLog.Internal;
+    using NLog.Layouts;
 
     /// <summary>
     /// Renders specified property-item from <see cref="ScopeContext"/>
@@ -48,8 +49,10 @@ namespace NLog.LayoutRenderers
     [LayoutRenderer("scopeproperty")]
     [LayoutRenderer("mdc")]
     [LayoutRenderer("mdlc")]
-    public sealed class ScopeContextPropertyLayoutRenderer : LayoutRenderer, IStringValueRenderer
+    public sealed class ScopeContextPropertyLayoutRenderer : LayoutRenderer, IRawValuePrecalculate, IStringValueRenderer
     {
+        private readonly Layout _rawValueCacheKey = new ScopeContextPropertyRawValueLayout();
+
         /// <summary>
         /// Gets or sets the name of the item.
         /// </summary>
@@ -84,25 +87,89 @@ namespace NLog.LayoutRenderers
         /// <inheritdoc/>
         protected override void Append(StringBuilder builder, LogEventInfo logEvent)
         {
-            var value = GetValue();
+            var value = GetValue(logEvent);
             AppendFormattedValue(builder, logEvent, value, Format, Culture);
+        }
+
+        bool IRawValue.TryGetRawValue(LogEventInfo logEvent, out object? value)
+        {
+            if (!CanCaptureRawValue())
+            {
+                value = null;
+                return false;
+            }
+
+            if (TryGetCachedRawValue(logEvent, out value))
+                return true;
+
+            value = LookupScopeProperty();
+            if (IsSimpleRawValue(value))
+                return true;
+
+            value = null;
+            return false;
+        }
+
+        bool IRawValuePrecalculate.TryPrecalculateRawValue(LogEventInfo logEvent)
+        {
+            if (!CanCaptureRawValue())
+                return false;
+
+            if (TryGetCachedRawValue(logEvent, out _))
+                return true;
+
+            var value = LookupScopeProperty();
+            if (!IsSimpleRawValue(value))
+                return false;
+
+            logEvent.AddCachedLayoutValue(_rawValueCacheKey, value);
+            return true;
         }
 
         string? IStringValueRenderer.GetFormattedString(LogEventInfo logEvent)
         {
             if (!MessageTemplates.ValueFormatter.FormatAsJson.Equals(Format))
             {
-                var value = GetValue();
+                var value = GetValue(logEvent);
                 var stringValue = FormatHelper.TryFormatToString(value, Format, GetFormatProvider(logEvent, Culture));
                 return stringValue;
             }
             return null;
         }
 
-        private object? GetValue()
+        private object? GetValue(LogEventInfo logEvent)
+        {
+            if (TryGetCachedRawValue(logEvent, out var cachedRawValue))
+                return cachedRawValue;
+
+            return LookupScopeProperty();
+        }
+
+        private object? LookupScopeProperty()
         {
             ScopeContext.TryGetProperty(Item, out var value);
             return value;
+        }
+
+        private bool TryGetCachedRawValue(LogEventInfo logEvent, out object? value)
+        {
+            return logEvent.TryGetCachedLayoutValue(_rawValueCacheKey, out value);
+        }
+
+        private bool CanCaptureRawValue()
+        {
+            return Format is null && CultureInfo.InvariantCulture.Equals(Culture);
+        }
+
+        private static bool IsSimpleRawValue(object? value)
+        {
+            // Strings already render without conversion; keep them on the text path.
+            return !(value is string) && SimpleLayout.IsRawValueImmutable(value);
+        }
+
+        private sealed class ScopeContextPropertyRawValueLayout : Layout
+        {
+            protected override string GetFormattedMessage(LogEventInfo logEvent) => string.Empty;
         }
     }
 }

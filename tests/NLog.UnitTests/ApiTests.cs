@@ -180,6 +180,11 @@ namespace NLog.UnitTests
                 if (typeof(NLog.Internal.IRawValue).IsAssignableFrom(type) && !type.IsInterface)
                 {
                     var threadAgnosticAttribute = type.GetCustomAttribute<ThreadAgnosticAttribute>();
+                    // ScopeContext is ambient, so the renderer cannot be ThreadAgnostic.
+                    // IRawValuePrecalculate captures immutable raw values during Layout.Precalculate.
+                    if (typeof(NLog.Internal.IRawValuePrecalculate).IsAssignableFrom(type) && threadAgnosticAttribute is null)
+                        continue;
+
                     Assert.False(threadAgnosticAttribute is null, $"{type.ToString()} cannot implement IRawValue");
                 }
             }
