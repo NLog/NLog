@@ -101,7 +101,10 @@ namespace NLog.Targets
         /// </summary>
         /// <remarks>
         /// Default: <see langword="false"/> .
-        /// When current log-file exists, then it is deleted (and resetting sequence number)
+        /// When current log-file exists, then it is deleted (and resetting sequence number)<br/>
+        /// This happens every time the file is opened, and not only on application startup. When the file has been closed
+        /// because of <see cref="OpenFileCacheSize"/> or <see cref="OpenFileCacheTimeout"/>, then the next write will delete it again,
+        /// including the output already written by the running application.
         /// </remarks>
         /// <docgen category='Output Options' order='50' />
         public bool DeleteOldFileOnStartup { get; set; }
@@ -153,7 +156,9 @@ namespace NLog.Targets
         /// is writing to many files (such as splitting by loglevel or by logger-name).
         /// Files are closed in LRU (least recently used) ordering, so files unused
         /// for longest period are closed first. Careful with number higher than 10-15,
-        /// because a large number of open files consumes system resources.
+        /// because a large number of open files consumes system resources.<br/>
+        /// When using <see cref="DeleteOldFileOnStartup"/>, then the value should not be lower than the number of active files,
+        /// because a closed file is deleted when it is opened again.
         /// </remarks>
         /// <docgen category='Performance Tuning Options' order='10' />
         public int OpenFileCacheSize { get; set; } = 5;
@@ -161,7 +166,10 @@ namespace NLog.Targets
         /// <summary>
         /// Gets or sets the maximum number of seconds that files are kept open. Zero or negative means disabled.
         /// </summary>
-        /// <remarks>Default: <see langword="0"/></remarks>
+        /// <remarks>
+        /// Default: <see langword="0"/> .
+        /// When using <see cref="DeleteOldFileOnStartup"/>, then a file closed by the timeout is deleted when it is opened again.
+        /// </remarks>
         /// <docgen category='Performance Tuning Options' order='50' />
         public int OpenFileCacheTimeout { get; set; }
 
