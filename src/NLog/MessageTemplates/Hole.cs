@@ -34,7 +34,7 @@
 namespace NLog.MessageTemplates
 {
     /// <summary>
-    /// A hole that will be replaced with a value
+    /// PlaceHolder in Message Template, that describes how parameter-value should be rendered
     /// </summary>
     internal
 #if !NETFRAMEWORK
@@ -65,11 +65,14 @@ namespace NLog.MessageTemplates
         /// Type
         /// </summary>
         public readonly CaptureType CaptureType;
-        /// <summary>When the template is positional, this is the parsed name of this parameter.</summary>
+        /// <summary>Parameter index when the message template is positional.</summary>
         /// <remarks>For named templates, the value of Index is undefined.</remarks>
         public readonly short Index;
-        /// <summary>Alignment to render the parameter, by default 0.</summary>
-        /// <remarks>This is the parsed value between "," and the first of ":}"</remarks>
+        /// <summary>Alignment to render the parameter, by default 0 (Negative values means left-align).</summary>
+        /// <remarks>
+        /// This is the parsed value between "," and the first of ":}".
+        /// Intentionally limited to short, as larger values likely indicate a mistake in the template.
+        /// </remarks>
         public readonly short Alignment;
     }
 }

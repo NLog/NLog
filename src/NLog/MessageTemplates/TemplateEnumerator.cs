@@ -39,7 +39,7 @@ namespace NLog.MessageTemplates
     using NLog.Internal;
 
     /// <summary>
-    /// Parse templates.
+    /// Enumerates the literal and placeholder parts of a message template.
     /// </summary>
     internal struct TemplateEnumerator
     {
@@ -75,13 +75,13 @@ namespace NLog.MessageTemplates
         /// <summary>Gets the Literal part of the current element.</summary>
         public readonly Literal CurrentLiteral => _currentLiteral;
 
-        /// <summary>Returns true when the current element contains a hole (i.e. Literal.Skip != 0).</summary>
+        /// <summary>Returns true when the current element contains a placeholder.</summary>
         public readonly bool HasCurrentHole => _currentLiteral.Skip != Zero;
 
-        /// <summary>Gets the Hole part of the current element. Only valid when <see cref="HasCurrentHole"/> is true.</summary>
+        /// <summary>Gets the placeholder information for the current element. Only valid when <see cref="HasCurrentHole"/> is true.</summary>
         public readonly Hole CurrentHole => _currentHole;
 
-        /// <summary>Returns true when the current element looks like part of a positional template (e.g. "{0}").</summary>
+        /// <summary>Returns true when the current element might be part of a positional template (e.g. "{0}").</summary>
         public readonly bool MaybePositionalTemplate => _currentLiteral.Skip != Zero && _currentHole.Index != -1 && _currentHole.CaptureType == CaptureType.Normal;
 
         /// <summary>
@@ -195,11 +195,11 @@ namespace NLog.MessageTemplates
             Skip('}');
 
             _currentLiteral = new Literal(_literalLength, _position + literalOffset);
-            _currentHole = new Hole(name, format, type, (short)parameterIndex, (short)alignment);
+            _currentHole = new Hole(name, format, type, (short)parameterIndex, alignment);
             _literalLength = 0;
         }
 
-        private string ParseName(out int parameterIndex, out int alignment, out string? format)
+        private string ParseName(out int parameterIndex, out short alignment, out string? format)
         {
             parameterIndex = -1;
 
@@ -234,7 +234,7 @@ namespace NLog.MessageTemplates
             return holeName;
         }
 
-        private void ParseAlignmentAndFormat(char c, out int alignment, out string? format)
+        private void ParseAlignmentAndFormat(char c, out short alignment, out string? format)
         {
             if (c == ',')
             {
@@ -323,16 +323,18 @@ namespace NLog.MessageTemplates
             }
         }
 
-        private int ParseAlignment()
+        private short ParseAlignment()
         {
             Skip(',');
             SkipSpaces();
             int i = ReadSignedInt();
+            if (i < short.MinValue || i > short.MaxValue)
+                i = 0;  // Ignore invalid alignment, as likely mistake in the template.
             SkipSpaces();
             char next = Peek();
             if (next != ':' && next != '}')
                 throw new TemplateParserException($"Expected ':' or '}}' but found '{next}' instead.", _position, _template);
-            return i;
+            return (short)i;
         }
 
         private char Peek() => _template[_position];
