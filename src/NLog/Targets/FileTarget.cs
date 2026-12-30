@@ -102,14 +102,16 @@ namespace NLog.Targets
         /// <remarks>
         /// Default: <see langword="false"/> .
         ///
-        /// When enabled, an existing log file is deleted before the file is opened for the first time.
-        /// However, due to file-cache eviction or timeout, a file can be closed and reopened during
-        /// application lifetime, which will trigger the deletion logic again.
+        /// This option is intended for use with a single static <see cref="FileName"/>.
+        /// When enabled, an existing log file is deleted before it is opened for the first time.
+        ///
+        /// However, due to file-cache pruning, a file can be closed and subsequently reopened
+        /// during application lifetime, causing the deletion logic to be triggered again.
         ///
         /// The <see cref="OpenFileCacheSize"/> and <see cref="OpenFileCacheTimeout"/>
-        /// options control how long files remain open. Consider increasing
+        /// options control how long files remain open. Increasing
         /// <see cref="OpenFileCacheSize"/> or disabling <see cref="OpenFileCacheTimeout"/>
-        /// if files should remain open longer.
+        /// can reduce the likelihood of files being reopened.
         /// </remarks>
         /// <docgen category='Output Options' order='50' />
         public bool DeleteOldFileOnStartup { get; set; }
