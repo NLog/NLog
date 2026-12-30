@@ -4,7 +4,7 @@ using NLog.Targets;
 
 namespace NLog
 {
-   class Example
+   static class Example
    {
       static void Main(string[] args)
       {
@@ -28,8 +28,6 @@ namespace NLog
         LoggingConfiguration nlogConfig = new LoggingConfiguration();
         nlogConfig.AddRuleForAllLevels(target);
         LogManager.Configuration = nlogConfig;
-
-        // LogManager.Configuration = new NLog.Config.XmlLoggingConfiguration("ColoredConsoleTargetRowHighlighting.nlog");
 
         Logger logger = LogManager.GetLogger("Example");
         logger.Trace("trace log message");
