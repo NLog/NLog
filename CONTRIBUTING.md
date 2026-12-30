@@ -95,7 +95,7 @@ It's also possible to send a PR in the opposite direction, but that's not prefer
 
 How to build
 ----
-Use Visual Studio 2022 and open the solution 'NLog.sln'.
+Use Visual Studio 2022 (17.13+) or later and open the solution 'NLog.slnx'.
 
 For building in the cloud we use:
 - GitHub Actions for CI (see `.github/workflows/ci.yml`)
