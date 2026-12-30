@@ -97,11 +97,19 @@ namespace NLog.Targets
         public bool CreateDirs { get; set; } = true;
 
         /// <summary>
-        /// Gets or sets a value indicating whether to delete old log file on startup.
+        /// Gets or sets a value indicating whether to delete old file before initial file open.
         /// </summary>
         /// <remarks>
         /// Default: <see langword="false"/> .
-        /// When current log-file exists, then it is deleted (and resetting sequence number)
+        ///
+        /// When enabled, an existing log file is deleted before the file is opened for the first time.
+        /// However, due to file-cache eviction or timeout, a file can be closed and reopened during
+        /// application lifetime, which will trigger the deletion logic again.
+        ///
+        /// The <see cref="OpenFileCacheSize"/> and <see cref="OpenFileCacheTimeout"/>
+        /// options control how long files remain open. Consider increasing
+        /// <see cref="OpenFileCacheSize"/> or disabling <see cref="OpenFileCacheTimeout"/>
+        /// if files should remain open longer.
         /// </remarks>
         /// <docgen category='Output Options' order='50' />
         public bool DeleteOldFileOnStartup { get; set; }
