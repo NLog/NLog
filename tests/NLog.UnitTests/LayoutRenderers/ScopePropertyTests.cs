@@ -224,6 +224,49 @@ namespace NLog.UnitTests.LayoutRenderers
         }
 
         [Fact]
+        public void ScopePropertyRawValue_WhenEmpty_Precalculate_ShouldKeepValueAfterScopeDispose()
+        {
+            Layout layout = "${scopeproperty:item=RequestId:whenEmpty=none}";
+            var logEvent = LogEventInfo.CreateNullEvent();
+
+            using (ScopeContext.PushProperty("RequestId", 42))
+            {
+                layout.Precalculate(logEvent);
+            }
+
+            Assert.Equal("42", layout.Render(logEvent));
+        }
+
+        [Fact]
+        public void ScopePropertyRawValue_When_Precalculate_ShouldKeepValueAfterScopeDispose()
+        {
+            Layout layout = "${scopeproperty:item=RequestId:when=1==1}";
+            var logEvent = LogEventInfo.CreateNullEvent();
+
+            using (ScopeContext.PushProperty("RequestId", 42))
+            {
+                layout.Precalculate(logEvent);
+            }
+
+            Assert.Equal("42", layout.Render(logEvent));
+        }
+
+        [Fact]
+        public void ScopePropertyRawValue_WhenAmbientCondition_Precalculate_ShouldKeepValueAfterScopeDispose()
+        {
+            Layout layout = "${when:when='${scopeproperty:item=Enabled}'=='true':inner=${scopeproperty:item=RequestId}:else=none}";
+            var logEvent = LogEventInfo.CreateNullEvent();
+
+            using (ScopeContext.PushProperty("Enabled", "true"))
+            using (ScopeContext.PushProperty("RequestId", 42))
+            {
+                layout.Precalculate(logEvent);
+            }
+
+            Assert.Equal("42", layout.Render(logEvent));
+        }
+
+        [Fact]
         public void ScopePropertyRawValue_Precalculate_ShouldKeepRawValueAfterScopeDispose()
         {
             Layout layout = "${scopeproperty:item=RequestId}";

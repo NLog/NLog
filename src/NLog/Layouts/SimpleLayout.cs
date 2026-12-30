@@ -370,6 +370,12 @@ namespace NLog.Layouts
                 return precalculateRenderer.TryPrecalculateRawValue(logEvent);
             }
 
+            // Wrappers such as when/whenEmpty can forward a live raw value from a
+            // thread-dependent inner layout. Skip text capture only when the layout
+            // itself remains valid after the logging thread continues.
+            if (!ThreadAgnostic)
+                return false;
+
             return TryGetRawValue(logEvent, out var rawValue) && IsRawValueImmutable(rawValue);
         }
 
