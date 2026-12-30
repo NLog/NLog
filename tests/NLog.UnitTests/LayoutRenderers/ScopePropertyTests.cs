@@ -114,6 +114,33 @@ namespace NLog.UnitTests.LayoutRenderers
         }
 
         [Fact]
+        public void ScopePropertyRawValue_DateTime_ShouldReturnRawValue()
+        {
+            var timestamp = new DateTime(2026, 12, 29, 15, 6, 0, DateTimeKind.Utc);
+            AssertRawScopePropertyValue("Timestamp", timestamp, timestamp.ToString(CultureInfo.InvariantCulture));
+        }
+
+        [Fact]
+        public void ScopePropertyRawValue_TimeSpan_ShouldReturnRawValue()
+        {
+            var duration = TimeSpan.FromMinutes(90);
+            AssertRawScopePropertyValue("Duration", duration, duration.ToString(null, CultureInfo.InvariantCulture));
+        }
+
+        [Fact]
+        public void ScopePropertyRawValue_DateTimeOffset_ShouldReturnRawValue()
+        {
+            var timestamp = new DateTimeOffset(2026, 12, 29, 15, 6, 0, TimeSpan.Zero);
+            AssertRawScopePropertyValue("Timestamp", timestamp, timestamp.ToString(CultureInfo.InvariantCulture));
+        }
+
+        [Fact]
+        public void ScopePropertyRawValue_Enum_ShouldReturnRawValue()
+        {
+            AssertRawScopePropertyValue("Status", SampleStatus.Ready, SampleStatus.Ready.ToString());
+        }
+
+        [Fact]
         public void ScopePropertyRawValue_String_ShouldNotReturnRawValue()
         {
             Layout layout = "${scopeproperty:item=RequestId}";
@@ -172,6 +199,31 @@ namespace NLog.UnitTests.LayoutRenderers
         }
 
         [Fact]
+        public void ScopePropertyRawValue_MutableStruct_ShouldNotReturnRawValue()
+        {
+            Layout layout = "${scopeproperty:item=RequestId}";
+            var logEvent = LogEventInfo.CreateNullEvent();
+            var mutableValue = new MutableFormattableStruct(new StringBuilder("before"));
+
+            using (ScopeContext.PushProperty("RequestId", mutableValue))
+            {
+                Assert.Equal("before", layout.Render(logEvent));
+                Assert.False(layout.TryGetRawValue(logEvent, out var rawValue));
+                Assert.Null(rawValue);
+
+                layout.Precalculate(logEvent);
+            }
+
+            mutableValue.Builder.Clear();
+            mutableValue.Builder.Append("after");
+
+            Assert.Equal("before", layout.Render(logEvent));
+            Assert.False(layout.TryGetRawValue(logEvent, out _));
+            Assert.True(logEvent.TryGetCachedLayoutValue(layout, out var cachedText));
+            Assert.Equal("before", cachedText);
+        }
+
+        [Fact]
         public void ScopePropertyRawValue_Precalculate_ShouldKeepRawValueAfterScopeDispose()
         {
             Layout layout = "${scopeproperty:item=RequestId}";
@@ -200,6 +252,31 @@ namespace NLog.UnitTests.LayoutRenderers
                 Assert.True(layout.TryGetRawValue(logEvent, out var rawValue));
                 Assert.Equal(expectedRawValue, rawValue);
                 Assert.IsType(expectedRawValue.GetType(), rawValue);
+            }
+        }
+
+        private enum SampleStatus
+        {
+            Ready
+        }
+
+        private struct MutableFormattableStruct : IFormattable
+        {
+            public MutableFormattableStruct(StringBuilder builder)
+            {
+                Builder = builder;
+            }
+
+            public StringBuilder Builder { get; }
+
+            public override string ToString()
+            {
+                return Builder.ToString();
+            }
+
+            public string ToString(string format, IFormatProvider formatProvider)
+            {
+                return Builder.ToString();
             }
         }
     }

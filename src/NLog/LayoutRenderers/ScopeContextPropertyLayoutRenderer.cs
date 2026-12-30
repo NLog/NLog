@@ -33,6 +33,7 @@
 
 namespace NLog.LayoutRenderers
 {
+    using System;
     using System.Globalization;
     using System.Text;
     using NLog.Config;
@@ -163,8 +164,30 @@ namespace NLog.LayoutRenderers
 
         private static bool IsSimpleRawValue(object? value)
         {
-            // Strings already render without conversion; keep them on the text path.
-            return !(value is string) && SimpleLayout.IsRawValueImmutable(value);
+            if (value is null)
+                return false;
+
+            // Only known immutable simple types. Custom structs can hold mutable references.
+            switch (Convert.GetTypeCode(value))
+            {
+                case TypeCode.Boolean:
+                case TypeCode.Char:
+                case TypeCode.SByte:
+                case TypeCode.Byte:
+                case TypeCode.Int16:
+                case TypeCode.UInt16:
+                case TypeCode.Int32:
+                case TypeCode.UInt32:
+                case TypeCode.Int64:
+                case TypeCode.UInt64:
+                case TypeCode.Single:
+                case TypeCode.Double:
+                case TypeCode.Decimal:
+                case TypeCode.DateTime:
+                    return true;
+                default:
+                    return value is Guid || value is TimeSpan || value is DateTimeOffset;
+            }
         }
 
         private sealed class ScopeContextPropertyRawValueLayout : Layout
