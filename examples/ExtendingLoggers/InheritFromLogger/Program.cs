@@ -67,7 +67,7 @@ namespace NLog
       // other methods omitted for brevity
    }
 
-   class Program
+   static class Program
    {
       // get the current class logger as an instance of LoggerWithEventID class
 

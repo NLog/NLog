@@ -43,7 +43,7 @@ namespace NLog
    /// </summary>
    class MyLogger
    {
-      private Logger _logger;
+      private readonly Logger _logger;
 
       public MyLogger(string name)
       {
@@ -73,7 +73,7 @@ namespace NLog
       }
    }
 
-   class Program
+   static class Program
    {
       static void Main(string[] args)
       {
