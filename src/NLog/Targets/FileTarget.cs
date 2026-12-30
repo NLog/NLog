@@ -97,14 +97,19 @@ namespace NLog.Targets
         public bool CreateDirs { get; set; } = true;
 
         /// <summary>
-        /// Gets or sets a value indicating whether to delete old log file on startup.
+        /// Gets or sets a value indicating whether to delete old file before initial file open.
         /// </summary>
         /// <remarks>
         /// Default: <see langword="false"/> .
-        /// When current log-file exists, then it is deleted (and resetting sequence number)<br/>
-        /// This happens every time the file is opened, and not only on application startup. When the file has been closed
-        /// because of <see cref="OpenFileCacheSize"/> or <see cref="OpenFileCacheTimeout"/>, then the next write will delete it again,
-        /// including the output already written by the running application.
+        ///
+        /// When enabled, an existing log file is deleted before the file is opened for the first time.
+        /// However, due to file-cache eviction or timeout, a file can be closed and reopened during
+        /// application lifetime, which will trigger the deletion logic again.
+        ///
+        /// The <see cref="OpenFileCacheSize"/> and <see cref="OpenFileCacheTimeout"/>
+        /// options control how long files remain open. Consider increasing
+        /// <see cref="OpenFileCacheSize"/> or disabling <see cref="OpenFileCacheTimeout"/>
+        /// if files should remain open longer.
         /// </remarks>
         /// <docgen category='Output Options' order='50' />
         public bool DeleteOldFileOnStartup { get; set; }
@@ -156,9 +161,7 @@ namespace NLog.Targets
         /// is writing to many files (such as splitting by loglevel or by logger-name).
         /// Files are closed in LRU (least recently used) ordering, so files unused
         /// for longest period are closed first. Careful with number higher than 10-15,
-        /// because a large number of open files consumes system resources.<br/>
-        /// When using <see cref="DeleteOldFileOnStartup"/>, then the value should not be lower than the number of active files,
-        /// because a closed file is deleted when it is opened again.
+        /// because a large number of open files consumes system resources.
         /// </remarks>
         /// <docgen category='Performance Tuning Options' order='10' />
         public int OpenFileCacheSize { get; set; } = 5;
@@ -166,10 +169,7 @@ namespace NLog.Targets
         /// <summary>
         /// Gets or sets the maximum number of seconds that files are kept open. Zero or negative means disabled.
         /// </summary>
-        /// <remarks>
-        /// Default: <see langword="0"/> .
-        /// When using <see cref="DeleteOldFileOnStartup"/>, then a file closed by the timeout is deleted when it is opened again.
-        /// </remarks>
+        /// <remarks>Default: <see langword="0"/></remarks>
         /// <docgen category='Performance Tuning Options' order='50' />
         public int OpenFileCacheTimeout { get; set; }
 
