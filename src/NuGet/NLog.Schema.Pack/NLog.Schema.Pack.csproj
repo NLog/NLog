@@ -3,8 +3,43 @@
     <TargetFramework>net10.0</TargetFramework>
     <NoBuild>true</NoBuild>
     <IncludeBuildOutput>false</IncludeBuildOutput>
-    <NuspecFile>$(SchemaPackageContentPath)\NLog.Schema.nuspec</NuspecFile>
-    <NuspecBasePath>$(SchemaPackageContentPath)</NuspecBasePath>
-    <NuspecProperties>BuildVersion=$(BuildVersion)</NuspecProperties>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+
+    <PackageId>NLog.Schema</PackageId>
+    <PackageVersion Condition="'$(BuildVersion)' != ''">$(BuildVersion)</PackageVersion>
+    <PackageVersion Condition="'$(BuildVersion)' == ''">$(VersionPrefix)</PackageVersion>
+    <Authors>Kim Christensen, Julian Verdurmen</Authors>
+    <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
+    <Title>NLog Schema for Intellisense</Title>
+    <Description>NLog Schema XSD-file for enabling Intellisense, when editing NLog.config XML file in Visual Studio.
+
+The nuget-package will try to copy the XSD-file into the project-folder, so one can reference NLog.xsd from NLog.config:
+
+   &lt;nlog xmlns=&quot;http://www.nlog-project.org/schemas/NLog.xsd&quot;
+     xmlns:xsi=&quot;http://www.w3.org/2001/XMLSchema-instance&quot;
+     xsi:schemaLocation=&quot;http://www.nlog-project.org/schemas/NLog.xsd NLog.xsd&quot;&gt;
+   &lt;/nlog&gt;
+
+If this nuget-package fails to place the XSD-file into the project-folder then one can download latest here: https://nlog-project.org/schemas/NLog.xsd
+
+Alternative enable the Visual Studio option "Automatically download DTDs and schemas" and specify the complete URL:
+
+   &lt;nlog xmlns=&quot;http://www.nlog-project.org/schemas/NLog.xsd&quot;
+     xmlns:xsi=&quot;http://www.w3.org/2001/XMLSchema-instance&quot;
+     xsi:schemaLocation=&quot;http://www.nlog-project.org/schemas/NLog.xsd http://www.nlog-project.org/schemas/NLog.xsd&quot;&gt;
+   &lt;/nlog&gt;</Description>
+    <PackageReleaseNotes>NLog $(PackageVersion)</PackageReleaseNotes>
+    <PackageIconUrl>https://nlog-project.org/NConfig.png</PackageIconUrl>
+    <PackageProjectUrl>https://nlog-project.org/</PackageProjectUrl>
+    <RepositoryType>git</RepositoryType>
+    <RepositoryUrl>https://github.com/NLog/NLog.git</RepositoryUrl>
+    <PackageLicenseExpression>BSD-3-Clause</PackageLicenseExpression>
+    <PackageTags>nlog;intellisense;xsd</PackageTags>
   </PropertyGroup>
+
+  <ItemGroup Condition="'$(SchemaPackageContentPath)' != ''">
+    <None Include="$(SchemaPackageContentPath)\NLog.Schema.targets" Pack="true" PackagePath="build" />
+    <None Include="$(SchemaPackageContentPath)\content\**" Pack="true" PackagePath="contentFiles\any\any" PackageCopyToOutput="false" PackageFlatten="true" />
+    <None Include="$(SchemaPackageContentPath)\content\**" Pack="true" PackagePath="content" />
+  </ItemGroup>
 </Project>
