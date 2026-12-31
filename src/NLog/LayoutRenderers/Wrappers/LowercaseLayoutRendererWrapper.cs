@@ -82,7 +82,7 @@ namespace NLog.LayoutRenderers.Wrappers
             Inner?.Render(logEvent, builder);
             if (Lowercase && builder.Length > orgLength)
             {
-                TransformToLowerCase(builder, logEvent, orgLength);
+                TransformToLowerCase(logEvent, orgLength, builder);
             }
         }
 
@@ -92,12 +92,12 @@ namespace NLog.LayoutRenderers.Wrappers
             throw new NotSupportedException();
         }
 
-        private void TransformToLowerCase(StringBuilder target, LogEventInfo logEvent, int startPos)
+        private void TransformToLowerCase(LogEventInfo logEvent, int startPos, StringBuilder resultBuilder)
         {
             CultureInfo culture = GetCulture(logEvent, Culture);
-            for (int i = startPos; i < target.Length; ++i)
+            for (int i = startPos; i < resultBuilder.Length; ++i)
             {
-                target[i] = char.ToLower(target[i], culture);
+                resultBuilder[i] = char.ToLower(resultBuilder[i], culture);
             }
         }
     }

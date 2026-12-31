@@ -178,9 +178,9 @@ namespace NLog.Layouts
             base.CloseLayout();
         }
 
-        internal override void PrecalculateBuilder(LogEventInfo logEvent, StringBuilder target)
+        internal override void PrecalculateBuilder(LogEventInfo logEvent, StringBuilder resultBuilder)
         {
-            PrecalculateBuilderInternal(logEvent, target, _precalculateLayouts);
+            PrecalculateBuilderInternal(logEvent, resultBuilder, _precalculateLayouts);
         }
 
         /// <inheritdoc/>
@@ -237,29 +237,29 @@ namespace NLog.Layouts
             }
         }
 
-        private void AppendStringValue(string columnValue, CsvQuotingMode quoting, StringBuilder target)
+        private void AppendStringValue(string columnValue, CsvQuotingMode quoting, StringBuilder resultBuilder)
         {
             var quoteCharIndex = quoting == CsvQuotingMode.All ? columnValue.IndexOf(QuoteChar, System.StringComparison.Ordinal) : columnValue.IndexOfAny(_quotableCharacters);
             if (quoteCharIndex >= 0)
             {
-                AppendQuotedStringValue(columnValue, quoting, target);
+                AppendQuotedStringValue(columnValue, quoting, resultBuilder);
             }
             else
             {
-                target.Append(columnValue);
+                resultBuilder.Append(columnValue);
                 if (quoting == CsvQuotingMode.All)
-                    target.Append(QuoteChar);
+                    resultBuilder.Append(QuoteChar);
             }
         }
 
-        private void AppendQuotedStringValue(string columnValue, CsvQuotingMode quoting, StringBuilder target)
+        private void AppendQuotedStringValue(string columnValue, CsvQuotingMode quoting, StringBuilder resultBuilder)
         {
             if (quoting != CsvQuotingMode.All)
             {
-                target.Append(QuoteChar);
+                resultBuilder.Append(QuoteChar);
             }
-            target.Append(columnValue.Replace(QuoteChar, _doubleQuoteChar));
-            target.Append(QuoteChar);
+            resultBuilder.Append(columnValue.Replace(QuoteChar, _doubleQuoteChar));
+            resultBuilder.Append(QuoteChar);
         }
 
         /// <summary>
@@ -337,7 +337,7 @@ namespace NLog.Layouts
                 return sb.ToString();
             }
 
-            internal override void PrecalculateBuilder(LogEventInfo logEvent, StringBuilder target)
+            internal override void PrecalculateBuilder(LogEventInfo logEvent, StringBuilder resultBuilder)
             {
                 // Precalculation and caching is not needed
             }

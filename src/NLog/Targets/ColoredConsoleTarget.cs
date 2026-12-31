@@ -431,9 +431,9 @@ namespace NLog.Targets
 
         private void WriteToOutputWithPrinter(TextWriter consoleStream, string colorMessage, ConsoleColor? newForegroundColor, ConsoleColor? newBackgroundColor, bool wordHighlighting)
         {
-            using (var targetBuilder = ReusableLayoutBuilder.Allocate())
+            using (var resultBuilder = ReusableLayoutBuilder.Allocate())
             {
-                TextWriter consoleWriter = _consolePrinter.AcquireTextWriter(consoleStream, targetBuilder.Result);
+                TextWriter consoleWriter = _consolePrinter.AcquireTextWriter(consoleStream, resultBuilder.Item);
 
                 ConsoleColor? oldForegroundColor = null;
                 ConsoleColor? oldBackgroundColor = null;
@@ -503,9 +503,9 @@ namespace NLog.Targets
 
             message = EscapeColorCodes(message);
 
-            using (var targetBuilder = ReusableLayoutBuilder.Allocate())
+            using (var resultBuilder = ReusableLayoutBuilder.Allocate())
             {
-                StringBuilder sb = targetBuilder.Result;
+                StringBuilder sb = resultBuilder.Item;
 
                 for (int i = 0; i < WordHighlightingRules.Count; ++i)
                 {

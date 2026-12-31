@@ -254,12 +254,12 @@ namespace NLog.Targets
                 System.Threading.Interlocked.CompareExchange(ref _precalculateStringBuilderPool, new StringBuilderPool(), null);
             }
 
-            using (var targetBuilder = _precalculateStringBuilderPool.Acquire())
+            using (var resultBuilder = _precalculateStringBuilderPool.Acquire())
             {
                 foreach (Layout layout in _allLayouts)
                 {
-                    targetBuilder.Item.ClearBuilder();
-                    layout.PrecalculateBuilder(logEvent, targetBuilder.Item);
+                    resultBuilder.Item.ClearBuilder();
+                    layout.PrecalculateBuilder(logEvent, resultBuilder.Item);
                 }
             }
         }
@@ -268,12 +268,12 @@ namespace NLog.Targets
         {
             lock (SyncRoot)
             {
-                using (var targetBuilder = ReusableLayoutBuilder.Allocate())
+                using (var resultBuilder = ReusableLayoutBuilder.Allocate())
                 {
                     foreach (Layout layout in _allLayouts)
                     {
-                        targetBuilder.Result.ClearBuilder();
-                        layout.PrecalculateBuilder(logEvent, targetBuilder.Result);
+                        resultBuilder.Item.ClearBuilder();
+                        layout.PrecalculateBuilder(logEvent, resultBuilder.Item);
                     }
                 }
             }
@@ -690,9 +690,9 @@ namespace NLog.Targets
                 return value?.ToString() ?? string.Empty;
             }
 
-            using (var localTarget = ReusableLayoutBuilder.Allocate())
+            using (var resultBuilder = ReusableLayoutBuilder.Allocate())
             {
-                return layout.RenderAllocateBuilder(logEvent, localTarget.Result);
+                return layout.RenderAllocateBuilder(logEvent, resultBuilder.Item);
             }
         }
 
@@ -720,9 +720,9 @@ namespace NLog.Targets
                 return value is null ? defaultValue : (T)value;
             }
 
-            using (var localTarget = ReusableLayoutBuilder.Allocate())
+            using (var resultBuilder = ReusableLayoutBuilder.Allocate())
             {
-                return layout.RenderTypedValue(logEvent, localTarget.Result, defaultValue);
+                return layout.RenderTypedValue(logEvent, resultBuilder.Item, defaultValue);
             }
         }
 

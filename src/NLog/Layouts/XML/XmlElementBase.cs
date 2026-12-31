@@ -313,9 +313,9 @@ namespace NLog.Layouts
             base.CloseLayout();
         }
 
-        internal override void PrecalculateBuilder(LogEventInfo logEvent, StringBuilder target)
+        internal override void PrecalculateBuilder(LogEventInfo logEvent, StringBuilder resultBuilder)
         {
-            PrecalculateBuilderInternal(logEvent, target, _precalculateLayouts);
+            PrecalculateBuilderInternal(logEvent, resultBuilder, _precalculateLayouts);
         }
 
         /// <inheritdoc/>
@@ -822,11 +822,11 @@ namespace NLog.Layouts
                 return GetType().Name;
         }
 
-        private static void RenderSelfClosingElement(StringBuilder target, string elementName)
+        private static void RenderSelfClosingElement(StringBuilder sb, string elementName)
         {
-            target.Append('<');
-            target.Append(elementName);
-            target.Append("/>");
+            sb.Append('<');
+            sb.Append(elementName);
+            sb.Append("/>");
         }
 
         private static void RenderStartElement(StringBuilder sb, string elementName)

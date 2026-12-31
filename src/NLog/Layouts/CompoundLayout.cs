@@ -70,9 +70,9 @@ namespace NLog.Layouts
             _precalculateLayouts = ResolveLayoutPrecalculation(_layouts);
         }
 
-        internal override void PrecalculateBuilder(LogEventInfo logEvent, StringBuilder target)
+        internal override void PrecalculateBuilder(LogEventInfo logEvent, StringBuilder resultBuilder)
         {
-            PrecalculateBuilderInternal(logEvent, target, _precalculateLayouts);
+            PrecalculateBuilderInternal(logEvent, resultBuilder, _precalculateLayouts);
         }
 
         /// <inheritdoc/>

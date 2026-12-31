@@ -598,7 +598,7 @@ namespace NLog.Targets.Wrappers
                 {
                     using (var targetList = _reusableAsyncLogEventList.Allocate())
                     {
-                        var logEvents = targetList.Result;
+                        var logEvents = targetList.Item;
                         _requestQueue.DequeueBatch(batchSize, logEvents);
                         lastBatchSize = WriteLogEventsToTarget(logEvents, reason);
                     }

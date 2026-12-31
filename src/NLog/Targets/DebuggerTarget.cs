@@ -140,38 +140,38 @@ namespace NLog.Targets
             var category = RenderLogEvent(Category, logEvent);
 
             string logMessage;
-            using (var localTarget = ReusableLayoutBuilder.Allocate())
+            using (var resultBuilder = ReusableLayoutBuilder.Allocate())
             {
-                Layout.Render(logEvent, localTarget.Result);
+                Layout.Render(logEvent, resultBuilder.Item);
 
-                if (MaxMessageSize > 0 && localTarget.Result.Length > MaxMessageSize)
+                if (MaxMessageSize > 0 && resultBuilder.Item.Length > MaxMessageSize)
                 {
                     switch (OnOverflow)
                     {
                         case DebuggerTargetOverflowAction.None:
-                            InternalLogger.Debug("{0}: Notice log message has length {1} > MaxMessageSize={2}", this, localTarget.Result.Length, MaxMessageSize);
+                            InternalLogger.Debug("{0}: Notice log message has length {1} > MaxMessageSize={2}", this, resultBuilder.Item.Length, MaxMessageSize);
                             break;
                         case DebuggerTargetOverflowAction.Truncate:
-                            InternalLogger.Debug("{0}: Truncates log message because length {1} > MaxMessageSize={2}", this, localTarget.Result.Length, MaxMessageSize);
-                            localTarget.Result.Length = MaxMessageSize;
+                            InternalLogger.Debug("{0}: Truncates log message because length {1} > MaxMessageSize={2}", this, resultBuilder.Item.Length, MaxMessageSize);
+                            resultBuilder.Item.Length = MaxMessageSize;
                             break;
                         case DebuggerTargetOverflowAction.Split:
-                            InternalLogger.Debug("{0}: Splits log message because length {1} > MaxMessageSize={2}", this, localTarget.Result.Length, MaxMessageSize);
-                            for (int offset = 0; offset < localTarget.Result.Length; offset += MaxMessageSize)
+                            InternalLogger.Debug("{0}: Splits log message because length {1} > MaxMessageSize={2}", this, resultBuilder.Item.Length, MaxMessageSize);
+                            for (int offset = 0; offset < resultBuilder.Item.Length; offset += MaxMessageSize)
                             {
-                                int length = System.Math.Min(MaxMessageSize, localTarget.Result.Length - offset);
-                                var partMessage = localTarget.Result.ToString(offset, length);
+                                int length = System.Math.Min(MaxMessageSize, resultBuilder.Item.Length - offset);
+                                var partMessage = resultBuilder.Item.ToString(offset, length);
                                 Debugger.Log(logEvent.Level.Ordinal, category, partMessage + "\n");
                             }
                             return;
                         case DebuggerTargetOverflowAction.Discard:
-                            InternalLogger.Debug("{0}: Discards log message because length {1} > MaxMessageSize={2}", this, localTarget.Result.Length, MaxMessageSize);
+                            InternalLogger.Debug("{0}: Discards log message because length {1} > MaxMessageSize={2}", this, resultBuilder.Item.Length, MaxMessageSize);
                             return;
                     }
                 }
 
-                localTarget.Result.Append('\n');
-                logMessage = localTarget.Result.ToString();
+                resultBuilder.Item.Append('\n');
+                logMessage = resultBuilder.Item.ToString();
             }
 
             Debugger.Log(logEvent.Level.Ordinal, category, logMessage);

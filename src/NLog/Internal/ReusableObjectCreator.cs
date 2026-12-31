@@ -78,18 +78,18 @@ namespace NLog.Internal
             /// <summary>
             /// Access the acquired reusable object
             /// </summary>
-            public readonly T Result;
+            public readonly T Item;
             private readonly ReusableObjectCreator<T> _owner;
 
             public LockOject(ReusableObjectCreator<T> owner, T reusableObject)
             {
-                Result = reusableObject;
+                Item = reusableObject;
                 _owner = owner;
             }
 
             public void Dispose()
             {
-                _owner?.Deallocate(Result);
+                _owner?.Deallocate(Item);
             }
         }
     }

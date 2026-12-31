@@ -261,12 +261,12 @@ namespace NLog.Layouts
             RenderFormattedMessage(logEvent, target);
         }
 
-        internal virtual void PrecalculateBuilder(LogEventInfo logEvent, StringBuilder target)
+        internal virtual void PrecalculateBuilder(LogEventInfo logEvent, StringBuilder resultBuilder)
         {
             Precalculate(logEvent); // Allow custom Layouts to also work
         }
 
-        private void PrecalculateCachedLayoutValue(LogEventInfo logEvent, StringBuilder target)
+        private void PrecalculateCachedLayoutValue(LogEventInfo logEvent, StringBuilder resultBuilder)
         {
             if (!IsInitialized)
             {
@@ -278,8 +278,8 @@ namespace NLog.Layouts
                 if (logEvent.TryGetCachedLayoutValue(this, out var _))
                     return; // Precalculate already captured
 
-                RenderFormattedMessage(logEvent, target);
-                logEvent.AddCachedLayoutValue(this, target.ToString());
+                RenderFormattedMessage(logEvent, resultBuilder);
+                logEvent.AddCachedLayoutValue(this, resultBuilder.ToString());
             }
         }
 
@@ -297,10 +297,10 @@ namespace NLog.Layouts
             }
         }
 
-        internal string RenderAllocateBuilder(LogEventInfo logEvent, StringBuilder target)
+        internal string RenderAllocateBuilder(LogEventInfo logEvent, StringBuilder resultBuilder)
         {
-            RenderFormattedMessage(logEvent, target);
-            return target.ToString();
+            RenderFormattedMessage(logEvent, resultBuilder);
+            return resultBuilder.ToString();
         }
 
         /// <summary>
@@ -496,20 +496,20 @@ namespace NLog.Layouts
         /// Optimized version of <see cref="Precalculate(LogEventInfo)"/> for internal Layouts, when
         /// override of <see cref="RenderFormattedMessage(LogEventInfo, StringBuilder)"/> is available.
         /// </summary>
-        internal void PrecalculateBuilderInternal(LogEventInfo logEvent, StringBuilder target, Layout[]? precalculateLayout)
+        internal void PrecalculateBuilderInternal(LogEventInfo logEvent, StringBuilder resultBuilder, Layout[]? precalculateLayout)
         {
             if (!ThreadAgnostic || ThreadAgnosticImmutable)
             {
                 if (precalculateLayout is null)
                 {
-                    PrecalculateCachedLayoutValue(logEvent, target);
+                    PrecalculateCachedLayoutValue(logEvent, resultBuilder);
                 }
                 else
                 {
                     foreach (var layout in precalculateLayout)
                     {
-                        target.ClearBuilder();
-                        layout.PrecalculateBuilder(logEvent, target);
+                        resultBuilder.ClearBuilder();
+                        layout.PrecalculateBuilder(logEvent, resultBuilder);
                     }
                 }
             }
