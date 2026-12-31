@@ -77,7 +77,7 @@ namespace NLog.Targets.FileArchiveHandlers
         private void CleanupFileArchives(string newFileName, bool initialFileOpen, bool singleFileArchive)
         {
             var newFilePath = FileTarget.CleanFullFilePath(newFileName);
-            var parseArchiveSequenceNo = !Path.GetFileNameWithoutExtension(newFilePath).Any(c => char.IsDigit(c));
+            var parseArchiveSequenceNo = !HasDigits(newFilePath);
             bool resetFileCreationTime = singleFileArchive || (initialFileOpen && File.Exists(newFilePath));
             bool deletedOldFiles = DeleteOldFilesBeforeArchive(newFilePath, initialFileOpen, parseArchiveSequenceNo);
 
@@ -120,6 +120,8 @@ namespace NLog.Targets.FileArchiveHandlers
                 var fileext = Path.GetExtension(newFilePath);
                 var fileWildCard = filename + "*" + fileext;
                 var fileInfos = directoryInfo.GetFiles(fileWildCard);
+                if (!HasDigits(newFilePath))
+                    fileInfos = FilterRollingFiles(fileInfos, Path.GetFileName(newFilePath));
                 InternalLogger.Debug("{0}: Archive Sequence Rolling found {1} files matching wildcard {2} in directory: {3}", _fileTarget, fileInfos.Length, fileWildCard, filedir);
                 if (fileInfos.Length == 0)
                     return 0;

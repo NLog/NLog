@@ -95,7 +95,9 @@ namespace NLog.Targets.FileArchiveHandlers
                 else
                 {
                     var archiveFilePath = FileTarget.CleanFullFilePath(archiveFileName);
-                    oldFilesDeleted = DeleteOldFilesBeforeArchive(archiveFilePath, initialFileOpen, parseArchiveSequenceNo: false, excludeFileName);
+                    // Without its own ArchiveFileName the archive files are named after the FileName, like the rolled files
+                    var suffixedFileNames = ReferenceEquals(_fileTarget.ArchiveFileName, _fileTarget.FileName);
+                    oldFilesDeleted = DeleteOldFilesBeforeArchive(archiveFilePath, initialFileOpen, parseArchiveSequenceNo: false, excludeFileName, suffixedFileNames);
                 }
             }
 

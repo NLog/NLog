@@ -3894,6 +3894,26 @@ namespace NLog.UnitTests.Targets
         }
 
         [Theory]
+        [InlineData("app.log", "_{0:00}", "app_0{0}.log", "app2.log")]
+        [InlineData("app.log", "_{0:00}", "app_0{0}.log", "app-2.log")]
+        [InlineData("app.log", "_{1:yyyyMMdd}_{0:00}", "app_2000010{0}_00.log", "app2.log")]
+        [InlineData("app", ".{0:00}", "app.0{0}", "app2")]
+        public void MaxArchiveFiles_KeepsFilesWithDigitsFromOtherTargets(string fileName, string archiveSuffixFormat, string oldFileName, string otherFileName)
+        {
+            var remainingFiles = CleanupOldFiles(fileName, archiveSuffixFormat, oldFileName, otherFileName);
+            Assert.Contains(otherFileName, remainingFiles);
+            Assert.Equal(3, Enumerable.Range(1, 5).Count(i => remainingFiles.Contains(string.Format(oldFileName, i))));
+        }
+
+        [Fact]
+        public void ArchiveOldFileOnStartup_IgnoresSequenceNumberOfOtherFiles()
+        {
+            var remainingFiles = CleanupOldFiles("app.log", "_{0:00}", "app_0{0}.log", "app2024.log", archiveOldFileOnStartup: true);
+            Assert.Contains("app2024.log", remainingFiles);
+            Assert.Contains("app_06.log", remainingFiles);
+        }
+
+        [Theory]
         [InlineData("app.log", "_{1:yyyyMMdd}T{0:00}", "app_2000010{0}T00.log")]
         [InlineData("app", ".{1:yyyyMMdd}.log", "app.2000010{0}.log")]
         [InlineData("app-${shortdate}.log", "_{0:X2}", "app-2000-01-01_{0}F.log")]
@@ -3921,7 +3941,7 @@ namespace NLog.UnitTests.Targets
             Assert.Equal("_{2}", fileTarget.ArchiveSuffixFormat);
         }
 
-        private static string[] CleanupOldFiles(string fileName, string archiveSuffixFormat, string oldFileName, string otherFileName = null, CultureInfo defaultCulture = null)
+        private static string[] CleanupOldFiles(string fileName, string archiveSuffixFormat, string oldFileName, string otherFileName = null, CultureInfo defaultCulture = null, bool archiveOldFileOnStartup = false)
         {
             var tempDir = ArchiveFileNameHelper.GenerateTempPath();
             try
@@ -3947,6 +3967,7 @@ namespace NLog.UnitTests.Targets
                         FileName = Path.Combine(tempDir, fileName),
                         ArchiveSuffixFormat = archiveSuffixFormat,
                         MaxArchiveFiles = 3,
+                        ArchiveOldFileOnStartup = archiveOldFileOnStartup,
                     };
                     logFactory.Setup().LoadConfiguration(c => c.ForLogger().WriteTo(fileTarget));
                     logFactory.GetCurrentClassLogger().Info("hello");

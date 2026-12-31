@@ -36,6 +36,7 @@ namespace NLog.Targets.FileArchiveHandlers
     using System;
     using System.Collections.Generic;
     using System.IO;
+    using System.Linq;
     using System.Threading;
     using NLog.Common;
     using NLog.Internal;
@@ -49,17 +50,19 @@ namespace NLog.Targets.FileArchiveHandlers
             _fileTarget = fileTarget;
         }
 
-        protected bool DeleteOldFilesBeforeArchive(string filePath, bool initialFileOpen, bool parseArchiveSequenceNo, string? excludeFileName = null)
+        protected bool DeleteOldFilesBeforeArchive(string filePath, bool initialFileOpen, bool parseArchiveSequenceNo, string? excludeFileName = null, bool suffixedFileNames = false)
         {
             // Get all files matching the filename, order by timestamp, and when same timestamp then order by filename
             //  - First start with removing the oldest files
             string fileDirectory = Path.GetDirectoryName(filePath) ?? string.Empty;
             // Replace all non-letter with '*' replace all '**' with single '*'
             string fileWildcard = GetDeleteOldFileNameWildcard(filePath);
-            return DeleteOldFilesBeforeArchive(fileDirectory, fileWildcard, initialFileOpen, parseArchiveSequenceNo, excludeFileName);
+            // Without digits in the filename the wildcard is 'filename*.ext', which also matches files like 'filename2.ext'
+            var rollingFileName = (parseArchiveSequenceNo || (suffixedFileNames && !HasDigits(filePath))) ? Path.GetFileName(filePath) : null;
+            return DeleteOldFilesBeforeArchive(fileDirectory, fileWildcard, initialFileOpen, parseArchiveSequenceNo, excludeFileName, rollingFileName);
         }
 
-        protected bool DeleteOldFilesBeforeArchive(string fileDirectory, string fileWildcard, bool initialFileOpen, bool parseArchiveSequenceNo, string? excludeFileName = null)
+        protected bool DeleteOldFilesBeforeArchive(string fileDirectory, string fileWildcard, bool initialFileOpen, bool parseArchiveSequenceNo, string? excludeFileName = null, string? rollingFileName = null)
         {
             try
             {
@@ -77,6 +80,8 @@ namespace NLog.Targets.FileArchiveHandlers
                 }
 
                 var fileInfos = directoryInfo.GetFiles(fileWildcard);
+                if (rollingFileName != null)
+                    fileInfos = FilterRollingFiles(fileInfos, rollingFileName);
                 InternalLogger.Debug("{0}: Archive cleanup found {1} files matching wildcard '{2}' in directory: {3}", _fileTarget, fileInfos.Length, fileWildcard, fileDirectory);
                 if (fileInfos.Length == 0)
                     return false;
@@ -111,6 +116,25 @@ namespace NLog.Targets.FileArchiveHandlers
             }
 
             return false;
+        }
+
+        protected static bool HasDigits(string filePath)
+        {
+            return Path.GetFileNameWithoutExtension(filePath).Any(c => char.IsDigit(c));
+        }
+
+        /// <summary>
+        /// Keeps the active file and its rolled files, which are named 'filename' + ArchiveSuffixFormat + '.ext'
+        /// </summary>
+        protected FileInfo[] FilterRollingFiles(FileInfo[] fileInfos, string fileName)
+        {
+            var archiveSuffixFormat = _fileTarget.ArchiveSuffixFormat;
+            var placeholderIndex = archiveSuffixFormat.IndexOf('{');
+            if (placeholderIndex <= 0)
+                return fileInfos;   // No separator before the sequence number, so cannot tell the files apart
+
+            var rollingFilePrefix = Path.GetFileNameWithoutExtension(fileName) + archiveSuffixFormat.Substring(0, placeholderIndex);
+            return fileInfos.Where(f => f.Name.StartsWith(rollingFilePrefix, StringComparison.OrdinalIgnoreCase) || string.Equals(f.Name, fileName, StringComparison.OrdinalIgnoreCase)).ToArray();
         }
 
         private int ResolveMaxArchiveFiles(bool initialFileOpen)
