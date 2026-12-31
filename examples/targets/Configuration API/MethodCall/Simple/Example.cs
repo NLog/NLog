@@ -6,7 +6,7 @@ using NLog.Targets;
 
 namespace NLog
 {
-   public class Example
+   static class Example
    {
       public static void LogMethod(string level, string message)
       {
@@ -15,6 +15,8 @@ namespace NLog
 
       static void Main(string[] args)
       {
+        MethodCallTarget targetUsingDelegate = new MethodCallTarget("Example", (evt, parameters) => LogMethod(evt.Level.Name, evt.FormattedMessage));
+
         MethodCallTarget target = new MethodCallTarget();
         target.ClassName = typeof(Example).AssemblyQualifiedName;
         target.MethodName = "LogMethod";
@@ -23,6 +25,7 @@ namespace NLog
 
         LoggingConfiguration nlogConfig = new LoggingConfiguration();
         nlogConfig.AddRuleForAllLevels(target);
+        nlogConfig.AddRuleForAllLevels(targetUsingDelegate);
         LogManager.Configuration = nlogConfig;
 
         Logger logger = LogManager.GetLogger("Example");
