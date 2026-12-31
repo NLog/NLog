@@ -64,9 +64,9 @@ namespace NLog.Internal
         /// Escape unicode string data for use in http-requests
         /// </summary>
         /// <param name="source">unicode string-data to be encoded</param>
-        /// <param name="target">target for the encoded result</param>
+        /// <param name="resultBuilder">target for the encoded result</param>
         /// <param name="options"><see cref="EscapeEncodingOptions"/>s for how to perform the encoding</param>
-        public static void EscapeDataEncode(string source, StringBuilder target, EscapeEncodingOptions options)
+        public static void EscapeDataEncode(string source, StringBuilder resultBuilder, EscapeEncodingOptions options)
         {
             if (string.IsNullOrEmpty(source))
                 return;
@@ -84,13 +84,13 @@ namespace NLog.Internal
             for (int i = 0; i < source.Length; ++i)
             {
                 char ch = source[i];
-                target.Append(ch);
+                resultBuilder.Append(ch);
                 if (IsSimpleCharOrNumber(ch))
                     continue;
 
                 if (isSpaceAsPlus && ch == ' ')
                 {
-                    target[target.Length - 1] = '+';
+                    resultBuilder[resultBuilder.Length - 1] = '+';
                     continue;
                 }
 
@@ -102,7 +102,7 @@ namespace NLog.Internal
                 if (isNLogLegacy)
                 {
 #pragma warning disable CS0618 // Type or member is obsolete
-                    HandleLegacyEncoding(target, ch, hexChars);
+                    HandleLegacyEncoding(resultBuilder, ch, hexChars);
 #pragma warning restore CS0618 // Type or member is obsolete
                     continue;
                 }
@@ -120,7 +120,7 @@ namespace NLog.Internal
                 if (byteArray is null)
                     byteArray = new byte[8];
 
-                WriteWideChars(target, charArray, charCount, byteArray, hexChars);
+                WriteWideChars(resultBuilder, charArray, charCount, byteArray, hexChars);
             }
         }
 
@@ -132,38 +132,38 @@ namespace NLog.Internal
         /// <summary>
         /// Convert the wide-char into utf8-bytes, and then escape
         /// </summary>
-        private static void WriteWideChars(StringBuilder target, char[] charArray, int charCount, byte[] byteArray, char[] hexChars)
+        private static void WriteWideChars(StringBuilder resultBuilder, char[] charArray, int charCount, byte[] byteArray, char[] hexChars)
         {
             int byteCount = Encoding.UTF8.GetBytes(charArray, 0, charCount, byteArray, 0);
             for (int j = 0; j < byteCount; ++j)
             {
                 byte byteCh = byteArray[j];
                 if (j == 0)
-                    target[target.Length - 1] = '%';
+                    resultBuilder[resultBuilder.Length - 1] = '%';
                 else
-                    target.Append('%');
-                target.Append(hexChars[(byteCh & 0xf0) >> 4]);
-                target.Append(hexChars[byteCh & 0xf]);
+                    resultBuilder.Append('%');
+                resultBuilder.Append(hexChars[(byteCh & 0xf0) >> 4]);
+                resultBuilder.Append(hexChars[byteCh & 0xf]);
             }
         }
 
         [Obsolete("Instead use default Rfc2396 or Rfc3986. Marked obsolete with NLog v5.3")]
-        private static void HandleLegacyEncoding(StringBuilder target, char ch, char[] hexChars)
+        private static void HandleLegacyEncoding(StringBuilder resultBuilder, char ch, char[] hexChars)
         {
             if (ch < 256)
             {
-                target[target.Length - 1] = '%';
-                target.Append(hexChars[(ch >> 4) & 0xF]);
-                target.Append(hexChars[(ch >> 0) & 0xF]);
+                resultBuilder[resultBuilder.Length - 1] = '%';
+                resultBuilder.Append(hexChars[(ch >> 4) & 0xF]);
+                resultBuilder.Append(hexChars[(ch >> 0) & 0xF]);
             }
             else
             {
-                target[target.Length - 1] = '%';
-                target.Append('u');
-                target.Append(hexChars[(ch >> 12) & 0xF]);
-                target.Append(hexChars[(ch >> 8) & 0xF]);
-                target.Append(hexChars[(ch >> 4) & 0xF]);
-                target.Append(hexChars[(ch >> 0) & 0xF]);
+                resultBuilder[resultBuilder.Length - 1] = '%';
+                resultBuilder.Append('u');
+                resultBuilder.Append(hexChars[(ch >> 12) & 0xF]);
+                resultBuilder.Append(hexChars[(ch >> 8) & 0xF]);
+                resultBuilder.Append(hexChars[(ch >> 4) & 0xF]);
+                resultBuilder.Append(hexChars[(ch >> 0) & 0xF]);
             }
         }
 

@@ -744,11 +744,11 @@ namespace NLog.Targets
                 PrecalculateContext(logEvent);
             }
 
-            internal override void PrecalculateBuilder(LogEventInfo logEvent, StringBuilder target)
+            internal override void PrecalculateBuilder(LogEventInfo logEvent, StringBuilder resultBuilder)
             {
                 if (TargetLayout?.ThreadAgnostic == false || TargetLayout?.ThreadAgnosticImmutable == true)
                 {
-                    TargetLayout.PrecalculateBuilder(logEvent, target);
+                    TargetLayout.PrecalculateBuilder(logEvent, resultBuilder);
                     if (logEvent.TryGetCachedLayoutValue(TargetLayout, out var cachedLayout))
                     {
                         // Also cache the result as belonging to this Layout, for fast lookup

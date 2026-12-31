@@ -138,23 +138,23 @@ namespace NLog.Filters
 
             lock (_repeatFilter)
             {
-                using (var targetBuilder = ReusableLayoutBuilder.Allocate())
+                using (var resultBuilder = ReusableLayoutBuilder.Allocate())
                 {
-                    if (targetBuilder.Result.Capacity != OptimizeBufferDefaultLength)
+                    if (resultBuilder.Item.Capacity != OptimizeBufferDefaultLength)
                     {
                         // StringBuilder.Equals only works when StringBuilder.Capacity is the same
                         if (OptimizeBufferDefaultLength < MaxInitialRenderBufferLength)
                         {
                             OptimizeBufferDefaultLength = MaxLength;
-                            while (OptimizeBufferDefaultLength < targetBuilder.Result.Capacity && OptimizeBufferDefaultLength < MaxInitialRenderBufferLength)
+                            while (OptimizeBufferDefaultLength < resultBuilder.Item.Capacity && OptimizeBufferDefaultLength < MaxInitialRenderBufferLength)
                             {
                                 OptimizeBufferDefaultLength *= 2;
                             }
                         }
-                        targetBuilder.Result.Capacity = OptimizeBufferDefaultLength;
+                        resultBuilder.Item.Capacity = OptimizeBufferDefaultLength;
                     }
 
-                    FilterInfoKey filterInfoKey = RenderFilterInfoKey(logEvent, targetBuilder.Result);
+                    FilterInfoKey filterInfoKey = RenderFilterInfoKey(logEvent, resultBuilder.Item);
 
                     if (!_repeatFilter.TryGetValue(filterInfoKey, out var filterInfo))
                     {
@@ -162,9 +162,9 @@ namespace NLog.Filters
                         if (filterInfo.StringBuffer != null)
                         {
                             filterInfo.StringBuffer.ClearBuilder();
-                            int length = Math.Min(targetBuilder.Result.Length, MaxLength);
+                            int length = Math.Min(resultBuilder.Item.Length, MaxLength);
                             for (int i = 0; i < length; ++i)
-                                filterInfo.StringBuffer.Append(targetBuilder.Result[i]);
+                                filterInfo.StringBuffer.Append(resultBuilder.Item[i]);
                         }
                         filterInfo.Refresh(logEvent.Level, logEvent.TimeStamp, 0);
                         _repeatFilter.Add(new FilterInfoKey(filterInfo.StringBuffer, filterInfoKey.StringValue, filterInfoKey.StringHashCode), filterInfo);
@@ -253,14 +253,14 @@ namespace NLog.Filters
         /// <summary>
         /// Renders the Log Event into a filter value, that is used for checking if just repeated
         /// </summary>
-        private FilterInfoKey RenderFilterInfoKey(LogEventInfo logEvent, StringBuilder targetBuilder)
+        private FilterInfoKey RenderFilterInfoKey(LogEventInfo logEvent, StringBuilder stringBuffer)
         {
-            if (targetBuilder != null)
+            if (stringBuffer != null)
             {
-                Layout.Render(logEvent, targetBuilder);
-                if (targetBuilder.Length > MaxLength)
-                    targetBuilder.Length = MaxLength;
-                return new FilterInfoKey(targetBuilder, null);
+                Layout.Render(logEvent, stringBuffer);
+                if (stringBuffer.Length > MaxLength)
+                    stringBuffer.Length = MaxLength;
+                return new FilterInfoKey(stringBuffer, null);
             }
             string value = Layout.Render(logEvent);
             if (value.Length > MaxLength)

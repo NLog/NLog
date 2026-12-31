@@ -652,15 +652,15 @@ namespace NLog.Targets
 
             try
             {
-                using (var targetStream = _reusableBatchFileWriteStream.Allocate())
+                using (var resultStream = _reusableBatchFileWriteStream.Allocate())
                 {
-                    using (var targetBuilder = ReusableLayoutBuilder.Allocate())
-                    using (var targetBuffer = _reusableEncodingBuffer.Allocate())
+                    using (var resultBuilder = ReusableLayoutBuilder.Allocate())
+                    using (var resultBuffer = _reusableEncodingBuffer.Allocate())
                     {
-                        RenderFormattedMessageToStream(logEvent, targetBuilder.Result, targetBuffer.Result, targetStream.Result);
+                        RenderFormattedMessageToStream(logEvent, resultBuilder.Item, resultBuffer.Item, resultStream.Item);
                     }
 
-                    WriteBytesToFile(filename, logEvent, targetStream.Result);
+                    WriteBytesToFile(filename, logEvent, resultStream.Item);
                 }
             }
             catch (Exception ex)
@@ -707,7 +707,7 @@ namespace NLog.Targets
         {
             using (var reusableStream = _reusableBatchFileWriteStream.Allocate())
             {
-                var ms = reusableStream.Result ?? new MemoryStream();
+                var ms = reusableStream.Item ?? new MemoryStream();
 
                 int currentIndex = 0;
                 while (currentIndex < logEvents.Count)
@@ -730,13 +730,13 @@ namespace NLog.Targets
                 return _fixedFileName;
 
             var lastFileNameFromLayout = _lastFileNameFromLayout;
-            using (var targetBuilder = ReusableLayoutBuilder.Allocate())
+            using (var resultBuilder = ReusableLayoutBuilder.Allocate())
             {
-                FileName.Render(logEvent, targetBuilder.Result);
-                if (targetBuilder.Result.EqualTo(lastFileNameFromLayout))
+                FileName.Render(logEvent, resultBuilder.Item);
+                if (resultBuilder.Item.EqualTo(lastFileNameFromLayout))
                     return _lastFileNameFromLayout;
 
-                lastFileNameFromLayout = targetBuilder.Result.ToString();
+                lastFileNameFromLayout = resultBuilder.Item.ToString();
             }
             _lastFileNameFromLayout = lastFileNameFromLayout;
             return lastFileNameFromLayout;
@@ -748,13 +748,13 @@ namespace NLog.Targets
         {
             long maxBufferSize = BufferSize * 100L;   // Max Buffer Default = 30 KiloByte * 100 = 3 MegaByte
 
-            using (var targetStream = _reusableFileWriteStream.Allocate())
-            using (var targetBuilder = ReusableLayoutBuilder.Allocate())
-            using (var targetBuffer = _reusableEncodingBuffer.Allocate())
+            using (var resultStream = _reusableFileWriteStream.Allocate())
+            using (var resultBuilder = ReusableLayoutBuilder.Allocate())
+            using (var resultBuffer = _reusableEncodingBuffer.Allocate())
             {
-                var formatBuilder = targetBuilder.Result;
-                var transformBuffer = targetBuffer.Result;
-                var encodingStream = targetStream.Result;
+                var formatBuilder = resultBuilder.Item;
+                var transformBuffer = resultBuffer.Item;
+                var encodingStream = resultStream.Item;
 
                 for (int i = startIndex; i < logEvents.Count; ++i)
                 {
@@ -1333,14 +1333,14 @@ namespace NLog.Targets
                 return ArrayHelper.Empty<byte>();
             }
 
-            using (var targetBuilder = ReusableLayoutBuilder.Allocate())
-            using (var targetBuffer = _reusableEncodingBuffer.Allocate())
+            using (var resultBuilder = ReusableLayoutBuilder.Allocate())
+            using (var resultBuffer = _reusableEncodingBuffer.Allocate())
             {
-                layout.Render(LogEventInfo.CreateNullEvent(), targetBuilder.Result);
-                targetBuilder.Result.Append(LineEnding.NewLineCharacters);
-                using (MemoryStream ms = new MemoryStream(targetBuilder.Result.Length))
+                layout.Render(LogEventInfo.CreateNullEvent(), resultBuilder.Item);
+                resultBuilder.Item.Append(LineEnding.NewLineCharacters);
+                using (MemoryStream ms = new MemoryStream(resultBuilder.Item.Length))
                 {
-                    targetBuilder.Result.CopyToStream(ms, Encoding, targetBuffer.Result);
+                    resultBuilder.Item.CopyToStream(ms, Encoding, resultBuffer.Item);
                     return ms.ToArray();
                 }
             }

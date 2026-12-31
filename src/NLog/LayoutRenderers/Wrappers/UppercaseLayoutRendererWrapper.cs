@@ -87,7 +87,7 @@ namespace NLog.LayoutRenderers.Wrappers
             Inner.Render(logEvent, builder);
             if (Uppercase && builder.Length > orgLength)
             {
-                TransformToUpperCase(builder, logEvent, orgLength);
+                TransformToUpperCase(logEvent, orgLength, builder);
             }
         }
 
@@ -97,12 +97,12 @@ namespace NLog.LayoutRenderers.Wrappers
             throw new NotSupportedException();
         }
 
-        private void TransformToUpperCase(StringBuilder target, LogEventInfo logEvent, int startPos)
+        private void TransformToUpperCase(LogEventInfo logEvent, int startPos, StringBuilder resultBuilder)
         {
             CultureInfo culture = GetCulture(logEvent, Culture);
-            for (int i = startPos; i < target.Length; ++i)
+            for (int i = startPos; i < resultBuilder.Length; ++i)
             {
-                target[i] = char.ToUpper(target[i], culture);
+                resultBuilder[i] = char.ToUpper(resultBuilder[i], culture);
             }
         }
     }

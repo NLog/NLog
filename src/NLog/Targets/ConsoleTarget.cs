@@ -292,13 +292,13 @@ namespace NLog.Targets
         private void WriteBufferToOutput(TextWriter output, Layout layout, LogEventInfo logEvent)
         {
             int targetBufferPosition = 0;
-            using (var targetBuffer = _reusableEncodingBuffer.Allocate())
-            using (var targetBuilder = ReusableLayoutBuilder.Allocate())
+            using (var resultBuffer = _reusableEncodingBuffer.Allocate())
+            using (var resultBuilder = ReusableLayoutBuilder.Allocate())
             {
-                RenderLogEventToWriteBuffer(output, layout, logEvent, targetBuilder.Result, targetBuffer.Result, ref targetBufferPosition);
+                RenderLogEventToWriteBuffer(output, layout, logEvent, resultBuilder.Item, resultBuffer.Item, ref targetBufferPosition);
                 if (targetBufferPosition > 0)
                 {
-                    WriteBufferToOutput(output, targetBuffer.Result, targetBufferPosition);
+                    WriteBufferToOutput(output, resultBuffer.Item, targetBufferPosition);
                 }
             }
         }
@@ -321,12 +321,12 @@ namespace NLog.Targets
                         if (stdErr != RenderLogEvent(StdErr, logEvent))
                         {
                             if (targetBufferPosition > 0)
-                                WriteBufferToOutput(output, targetBuffer.Result, targetBufferPosition);
+                                WriteBufferToOutput(output, targetBuffer.Item, targetBufferPosition);
                             stdErr = !stdErr;
                             output = GetOutput(stdErr);
                         }
-                        targetBuilder.Result.ClearBuilder();
-                        RenderLogEventToWriteBuffer(output, Layout, logEvent, targetBuilder.Result, targetBuffer.Result, ref targetBufferPosition);
+                        targetBuilder.Item.ClearBuilder();
+                        RenderLogEventToWriteBuffer(output, Layout, logEvent, targetBuilder.Item, targetBuffer.Item, ref targetBufferPosition);
                         logEvents[i].Continuation(null);
                     }
                 }
@@ -334,33 +334,33 @@ namespace NLog.Targets
                 {
                     if (targetBufferPosition > 0)
                     {
-                        WriteBufferToOutput(output, targetBuffer.Result, targetBufferPosition);
+                        WriteBufferToOutput(output, targetBuffer.Item, targetBufferPosition);
                     }
                 }
             }
         }
 
-        private void RenderLogEventToWriteBuffer(TextWriter output, Layout layout, LogEventInfo logEvent, StringBuilder targetBuilder, char[] targetBuffer, ref int targetBufferPosition)
+        private void RenderLogEventToWriteBuffer(TextWriter output, Layout layout, LogEventInfo logEvent, StringBuilder resultBuilder, char[] targetBuffer, ref int targetBufferPosition)
         {
             int environmentNewLineLength = System.Environment.NewLine.Length;
-            layout.Render(logEvent, targetBuilder);
-            if (targetBuilder.Length > targetBuffer.Length - targetBufferPosition - environmentNewLineLength)
+            layout.Render(logEvent, resultBuilder);
+            if (resultBuilder.Length > targetBuffer.Length - targetBufferPosition - environmentNewLineLength)
             {
                 if (targetBufferPosition > 0)
                 {
                     WriteBufferToOutput(output, targetBuffer, targetBufferPosition);
                     targetBufferPosition = 0;
                 }
-                if (targetBuilder.Length > targetBuffer.Length - environmentNewLineLength)
+                if (resultBuilder.Length > targetBuffer.Length - environmentNewLineLength)
                 {
-                    WriteLineToOutput(output, targetBuilder.ToString());
+                    WriteLineToOutput(output, resultBuilder.ToString());
                     return;
                 }
             }
 
-            targetBuilder.Append(System.Environment.NewLine);
-            targetBuilder.CopyToBuffer(targetBuffer, targetBufferPosition);
-            targetBufferPosition += targetBuilder.Length;
+            resultBuilder.Append(System.Environment.NewLine);
+            resultBuilder.CopyToBuffer(targetBuffer, targetBufferPosition);
+            targetBufferPosition += resultBuilder.Length;
         }
 
         private void WriteLineToOutput(TextWriter output, string message)

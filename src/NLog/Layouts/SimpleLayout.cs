@@ -324,12 +324,12 @@ namespace NLog.Layouts
             }
         }
 
-        internal override void PrecalculateBuilder(LogEventInfo logEvent, StringBuilder target)
+        internal override void PrecalculateBuilder(LogEventInfo logEvent, StringBuilder resultBuilder)
         {
             if (PrecalculateMustRenderLayoutValue(logEvent))
             {
-                RenderFormattedMessage(logEvent, target);
-                logEvent.AddCachedLayoutValue(this, target.ToString());
+                RenderFormattedMessage(logEvent, resultBuilder);
+                logEvent.AddCachedLayoutValue(this, resultBuilder.ToString());
             }
         }
 
