@@ -96,13 +96,13 @@ namespace NLog.Layouts
         }
 
         /// <inheritdoc/>
-        protected override void RenderFormattedMessage(LogEventInfo logEvent, StringBuilder target)
+        protected override void RenderFormattedMessage(LogEventInfo logEvent, StringBuilder destination)
         {
-            int orgLength = target.Length;
-            RenderJsonFormattedMessage(logEvent, target);
-            if (target.Length == orgLength && RenderEmptyObject)
+            int orgLength = destination.Length;
+            RenderJsonFormattedMessage(logEvent, destination);
+            if (destination.Length == orgLength && RenderEmptyObject)
             {
-                target.Append(SuppressSpaces ? "[]" : "[ ]");
+                destination.Append(SuppressSpaces ? "[]" : "[ ]");
             }
         }
 

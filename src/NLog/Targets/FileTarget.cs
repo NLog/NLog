@@ -785,10 +785,10 @@ namespace NLog.Targets
         /// Formats the log event for write.
         /// </summary>
         /// <param name="logEvent">The log event to be formatted.</param>
-        /// <param name="target"><see cref="StringBuilder"/> for the result.</param>
-        protected virtual void RenderFormattedMessage(LogEventInfo logEvent, StringBuilder target)
+        /// <param name="destination"><see cref="StringBuilder"/> for the result.</param>
+        protected virtual void RenderFormattedMessage(LogEventInfo logEvent, StringBuilder destination)
         {
-            Layout.Render(logEvent, target);
+            Layout.Render(logEvent, destination);
         }
 
         private void WriteBytesToFile(string filename, LogEventInfo firstLogEvent, MemoryStream ms)

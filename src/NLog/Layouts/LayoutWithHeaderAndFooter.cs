@@ -71,9 +71,9 @@ namespace NLog.Layouts
         }
 
         /// <inheritdoc/>
-        protected override void RenderFormattedMessage(LogEventInfo logEvent, System.Text.StringBuilder target)
+        protected override void RenderFormattedMessage(LogEventInfo logEvent, System.Text.StringBuilder destination)
         {
-            Layout.Render(logEvent, target);
+            Layout.Render(logEvent, destination);
         }
     }
 }

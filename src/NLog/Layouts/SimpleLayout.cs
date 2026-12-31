@@ -481,19 +481,19 @@ namespace NLog.Layouts
         }
 
         /// <inheritdoc/>
-        protected override void RenderFormattedMessage(LogEventInfo logEvent, StringBuilder target)
+        protected override void RenderFormattedMessage(LogEventInfo logEvent, StringBuilder destination)
         {
             var fixedText = FixedText;
             if (fixedText is null)
             {
                 foreach (var renderer in _layoutRenderers)
                 {
-                    renderer.RenderAppendBuilder(logEvent, target);
+                    renderer.RenderAppendBuilder(logEvent, destination);
                 }
             }
             else
             {
-                target.Append(fixedText);
+                destination.Append(fixedText);
             }
         }
 

@@ -88,11 +88,11 @@ namespace NLog.LayoutRenderers.Wrappers
         /// Renders the inner layout contents.
         /// </summary>
         /// <param name="logEvent"></param>
-        /// <param name="target"><see cref="StringBuilder"/> for the result</param>
+        /// <param name="destination"><see cref="StringBuilder"/> for the result</param>
         [Obsolete("Inherit from WrapperLayoutRendererBase and override RenderInnerAndTransform() instead. Marked obsolete in NLog 4.6")]
-        protected virtual void RenderFormattedMessage(LogEventInfo logEvent, StringBuilder target)
+        protected virtual void RenderFormattedMessage(LogEventInfo logEvent, StringBuilder destination)
         {
-            Inner?.Render(logEvent, target);
+            Inner?.Render(logEvent, destination);
         }
 
         /// <inheritdoc/>

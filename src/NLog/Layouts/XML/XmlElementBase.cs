@@ -319,13 +319,13 @@ namespace NLog.Layouts
         }
 
         /// <inheritdoc/>
-        protected override void RenderFormattedMessage(LogEventInfo logEvent, StringBuilder target)
+        protected override void RenderFormattedMessage(LogEventInfo logEvent, StringBuilder destination)
         {
-            int orgLength = target.Length;
-            RenderXmlFormattedMessage(logEvent, target);
-            if (target.Length == orgLength && IncludeEmptyValue && !string.IsNullOrEmpty(ElementNameInternal))
+            int orgLength = destination.Length;
+            RenderXmlFormattedMessage(logEvent, destination);
+            if (destination.Length == orgLength && IncludeEmptyValue && !string.IsNullOrEmpty(ElementNameInternal))
             {
-                RenderSelfClosingElement(target, ElementNameInternal);
+                RenderSelfClosingElement(destination, ElementNameInternal);
             }
         }
 

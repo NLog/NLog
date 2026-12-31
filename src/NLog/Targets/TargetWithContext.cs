@@ -772,9 +772,9 @@ namespace NLog.Targets
                 return TargetLayout?.Render(logEvent) ?? string.Empty;
             }
 
-            protected override void RenderFormattedMessage(LogEventInfo logEvent, StringBuilder target)
+            protected override void RenderFormattedMessage(LogEventInfo logEvent, StringBuilder destination)
             {
-                TargetLayout?.Render(logEvent, target);
+                TargetLayout?.Render(logEvent, destination);
             }
 
             string? IStringValueRenderer.GetFormattedString(LogEventInfo logEvent)

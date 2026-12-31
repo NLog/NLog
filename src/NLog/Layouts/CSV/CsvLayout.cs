@@ -190,12 +190,12 @@ namespace NLog.Layouts
         }
 
         /// <inheritdoc/>
-        protected override void RenderFormattedMessage(LogEventInfo logEvent, StringBuilder target)
+        protected override void RenderFormattedMessage(LogEventInfo logEvent, StringBuilder destination)
         {
             bool initialColumn = true;
             foreach (var csvColumn in _columns)
             {
-                RenderColumnLayout(logEvent, csvColumn.Layout, csvColumn.SimpleStringValue, csvColumn._quoting ?? Quoting, target, initialColumn);
+                RenderColumnLayout(logEvent, csvColumn.Layout, csvColumn.SimpleStringValue, csvColumn._quoting ?? Quoting, destination, initialColumn);
                 initialColumn = false;
             }
         }
@@ -349,9 +349,9 @@ namespace NLog.Layouts
             }
 
             /// <inheritdoc/>
-            protected override void RenderFormattedMessage(LogEventInfo logEvent, StringBuilder target)
+            protected override void RenderFormattedMessage(LogEventInfo logEvent, StringBuilder destination)
             {
-                target.Append(GetHeaderOutput());
+                destination.Append(GetHeaderOutput());
             }
         }
 

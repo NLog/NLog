@@ -82,10 +82,10 @@ namespace NLog.Layouts
         }
 
         /// <inheritdoc/>
-        protected override void RenderFormattedMessage(LogEventInfo logEvent, StringBuilder target)
+        protected override void RenderFormattedMessage(LogEventInfo logEvent, StringBuilder destination)
         {
             foreach (var layout in _layouts)
-                layout.Render(logEvent, target);
+                layout.Render(logEvent, destination);
         }
 
         /// <inheritdoc/>

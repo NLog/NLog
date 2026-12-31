@@ -307,10 +307,10 @@ namespace NLog.Layouts
         /// Renders formatted output using the log event as context.
         /// </summary>
         /// <param name="logEvent">The logging event.</param>
-        /// <param name="target">Appends the formatted output to target</param>
-        protected virtual void RenderFormattedMessage(LogEventInfo logEvent, StringBuilder target)
+        /// <param name="destination">Appends the formatted output to destination</param>
+        protected virtual void RenderFormattedMessage(LogEventInfo logEvent, StringBuilder destination)
         {
-            target.Append(GetFormattedMessage(logEvent));
+            destination.Append(GetFormattedMessage(logEvent));
         }
 
         /// <summary>
