@@ -3898,6 +3898,7 @@ namespace NLog.UnitTests.Targets
         [InlineData("app.log", "_{0:00}", "app_0{0}.log", "app-2.log")]
         [InlineData("app.log", "_{1:yyyyMMdd}_{0:00}", "app_2000010{0}_00.log", "app2.log")]
         [InlineData("app", ".{0:00}", "app.0{0}", "app2")]
+        [InlineData("app.log", "_\t{0:00}", "app__0{0}.log", "app2.log")]
         public void MaxArchiveFiles_KeepsFilesWithDigitsFromOtherTargets(string fileName, string archiveSuffixFormat, string oldFileName, string otherFileName)
         {
             var remainingFiles = CleanupOldFiles(fileName, archiveSuffixFormat, oldFileName, otherFileName);

@@ -133,7 +133,11 @@ namespace NLog.Targets.FileArchiveHandlers
             if (placeholderIndex <= 0)
                 return fileInfos;   // No separator before the sequence number, so cannot tell the files apart
 
-            var rollingFilePrefix = Path.GetFileNameWithoutExtension(fileName) + archiveSuffixFormat.Substring(0, placeholderIndex);
+            // Same filename-stem and character-replacement as FileTarget.BuildFullFilePath
+            var fileStem = fileName.Substring(0, fileName.Length - Path.GetExtension(fileName).Length);
+            // The extra digit protects a trailing period, which Path.GetFullPath removes on Windows
+            var rollingFileName = Path.GetFileName(FileTarget.CleanFullFilePath(fileStem + archiveSuffixFormat.Substring(0, placeholderIndex) + "0"));
+            var rollingFilePrefix = rollingFileName.Substring(0, rollingFileName.Length - 1);
             return fileInfos.Where(f => f.Name.StartsWith(rollingFilePrefix, StringComparison.OrdinalIgnoreCase) || string.Equals(f.Name, fileName, StringComparison.OrdinalIgnoreCase)).ToArray();
         }
 
