@@ -33,6 +33,7 @@
 
 namespace NLog.LayoutRenderers
 {
+    using System;
     using System.Globalization;
     using System.Text;
     using NLog.Config;
@@ -48,7 +49,7 @@ namespace NLog.LayoutRenderers
     [LayoutRenderer("scopeproperty")]
     [LayoutRenderer("mdc")]
     [LayoutRenderer("mdlc")]
-    public sealed class ScopeContextPropertyLayoutRenderer : LayoutRenderer, IStringValueRenderer
+    public sealed class ScopeContextPropertyLayoutRenderer : LayoutRenderer, IRawValue, IStringValueRenderer
     {
         /// <summary>
         /// Gets or sets the name of the item.
@@ -88,6 +89,23 @@ namespace NLog.LayoutRenderers
             AppendFormattedValue(builder, logEvent, value, Format, Culture);
         }
 
+        bool IRawValue.TryGetRawValue(LogEventInfo logEvent, out object? value)
+        {
+            // Format / Culture require upfront string-conversion, so raw-value is not predictable.
+            if (Format != null || !CultureInfo.InvariantCulture.Equals(Culture))
+            {
+                value = null;
+                return false;
+            }
+
+            value = GetValue();
+            if (IsSimpleRawValue(value))
+                return true;
+
+            value = null;
+            return false;
+        }
+
         string? IStringValueRenderer.GetFormattedString(LogEventInfo logEvent)
         {
             if (!MessageTemplates.ValueFormatter.FormatAsJson.Equals(Format))
@@ -103,6 +121,35 @@ namespace NLog.LayoutRenderers
         {
             ScopeContext.TryGetProperty(Item, out var value);
             return value;
+        }
+
+        private static bool IsSimpleRawValue(object? value)
+        {
+            if (value is null)
+                return false;
+
+            // Only known immutable simple types. Custom structs can hold mutable references.
+            // Strings already render without conversion; keep them on the text path.
+            switch (Convert.GetTypeCode(value))
+            {
+                case TypeCode.Boolean:
+                case TypeCode.Char:
+                case TypeCode.SByte:
+                case TypeCode.Byte:
+                case TypeCode.Int16:
+                case TypeCode.UInt16:
+                case TypeCode.Int32:
+                case TypeCode.UInt32:
+                case TypeCode.Int64:
+                case TypeCode.UInt64:
+                case TypeCode.Single:
+                case TypeCode.Double:
+                case TypeCode.Decimal:
+                case TypeCode.DateTime:
+                    return true;
+                default:
+                    return value is Guid || value is TimeSpan || value is DateTimeOffset;
+            }
         }
     }
 }

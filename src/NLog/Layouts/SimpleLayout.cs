@@ -347,7 +347,7 @@ namespace NLog.Layouts
                 return false;
 
             if (_rawValueRenderer != null && TryPrecalculateRawValue(logEvent))
-                return false;   // If raw value is immutable, then we can skip precalculate-caching
+                return false;   // Raw value is immutable or cached, so string precalculation can be skipped
 
             if (IsSimpleStringText)
             {
@@ -370,7 +370,16 @@ namespace NLog.Layouts
                 return precalculateRenderer.TryPrecalculateRawValue(logEvent);
             }
 
-            return TryGetRawValue(logEvent, out var rawValue) && IsRawValueImmutable(rawValue);
+            if (!TryGetRawValue(logEvent, out var rawValue) || rawValue is string || !IsRawValueImmutable(rawValue))
+                return false;
+
+            // Wrappers such as when/whenEmpty can forward a live raw value from a
+            // thread-dependent inner layout. Capture the raw value when conversion
+            // to string can be deferred until rendering.
+            if (!ThreadAgnostic)
+                logEvent.AddCachedLayoutValue(this, rawValue);
+
+            return true;
         }
 
         internal static bool IsRawValueImmutable(object? value)
@@ -404,10 +413,16 @@ namespace NLog.Layouts
                     Initialize(LoggingConfiguration);
                 }
 
-                if ((!ThreadAgnostic || ThreadAgnosticImmutable) && logEvent.TryGetCachedLayoutValue(this, out _))
+                if ((!ThreadAgnostic || ThreadAgnosticImmutable) && logEvent.TryGetCachedLayoutValue(this, out var cachedValue))
                 {
-                    rawValue = null;
-                    return false;    // Raw-Value has been precalculated, so not available
+                    if (cachedValue is null || cachedValue is string)
+                    {
+                        rawValue = null;
+                        return false;    // String-value has been precalculated, so raw-value is not available
+                    }
+
+                    rawValue = cachedValue;
+                    return true;
                 }
 
                 return _rawValueRenderer.TryGetRawValue(logEvent, out rawValue);

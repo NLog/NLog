@@ -687,7 +687,7 @@ namespace NLog.Targets
 
             if (TryGetCachedValue(layout, logEvent, out var value))
             {
-                return value?.ToString() ?? string.Empty;
+                return FormatHelper.ConvertToString(value, System.Globalization.CultureInfo.InvariantCulture);
             }
 
             using (var resultBuilder = ReusableLayoutBuilder.Allocate())

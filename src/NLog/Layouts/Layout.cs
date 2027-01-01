@@ -229,7 +229,7 @@ namespace NLog.Layouts
             {
                 if (logEvent.TryGetCachedLayoutValue(this, out var cachedValue))
                 {
-                    return cachedValue?.ToString() ?? string.Empty;
+                    return FormatHelper.ConvertToString(cachedValue, System.Globalization.CultureInfo.InvariantCulture);
                 }
             }
 
@@ -253,7 +253,7 @@ namespace NLog.Layouts
             {
                 if (logEvent.TryGetCachedLayoutValue(this, out var cachedValue))
                 {
-                    target.Append(cachedValue?.ToString());
+                    target.Append(FormatHelper.ConvertToString(cachedValue, System.Globalization.CultureInfo.InvariantCulture));
                     return;
                 }
             }
