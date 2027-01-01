@@ -34,9 +34,5 @@ namespace ASPNetBufferingWrapper
             nlogConfig.AddRuleForAllLevels(aspnetBufferingTarget);
             LogManager.Configuration = nlogConfig;
         }
-
-        protected void Application_End(object sender, EventArgs e)
-        {
-        }
     }
 }

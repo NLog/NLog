@@ -171,7 +171,7 @@ namespace NLog.Internal
         private static readonly char[] XmlEscapeChars = new char[] { '<', '>', '&', '\'', '"' };
         private static readonly char[] XmlEscapeNewlineChars = new char[] { '<', '>', '&', '\'', '"', '\r', '\n' };
 
-        private static void EscapeXmlString(string text, bool xmlEncodeNewlines, StringBuilder destination)
+        private static void EscapeXmlString(string text, bool xmlEncodeNewlines, StringBuilder resultBuilder)
         {
             for (int i = 0; i < text.Length; ++i)
             {
@@ -179,48 +179,48 @@ namespace NLog.Internal
                 switch (chr)
                 {
                     case '<':
-                        destination.Append("&lt;");
+                        resultBuilder.Append("&lt;");
                         break;
 
                     case '>':
-                        destination.Append("&gt;");
+                        resultBuilder.Append("&gt;");
                         break;
 
                     case '&':
-                        destination.Append("&amp;");
+                        resultBuilder.Append("&amp;");
                         break;
 
                     case '\'':
-                        destination.Append("&apos;");
+                        resultBuilder.Append("&apos;");
                         break;
 
                     case '"':
-                        destination.Append("&quot;");
+                        resultBuilder.Append("&quot;");
                         break;
 
                     case '\r':
                         if (xmlEncodeNewlines)
-                            destination.Append("&#13;");
+                            resultBuilder.Append("&#13;");
                         else
-                            destination.Append(chr);
+                            resultBuilder.Append(chr);
                         break;
 
                     case '\n':
                         if (xmlEncodeNewlines)
-                            destination.Append("&#10;");
+                            resultBuilder.Append("&#10;");
                         else
-                            destination.Append(chr);
+                            resultBuilder.Append(chr);
                         break;
 
                     default:
                         if (XmlConvertIsXmlChar(chr))
                         {
-                            destination.Append(chr);
+                            resultBuilder.Append(chr);
                         }
                         else if (char.IsHighSurrogate(chr) && i + 1 < text.Length && char.IsLowSurrogate(text[i + 1]))
                         {
-                            destination.Append(chr);
-                            destination.Append(text[++i]);
+                            resultBuilder.Append(chr);
+                            resultBuilder.Append(text[++i]);
                         }
                         break;
                 }

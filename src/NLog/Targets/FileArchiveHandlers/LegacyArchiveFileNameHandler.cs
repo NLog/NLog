@@ -40,12 +40,21 @@ namespace NLog.Targets.FileArchiveHandlers
     using NLog.Layouts;
 
     /// <summary>
-    /// Legacy archive logic with file-move of active-file to file-path specified by <see cref="FileTarget.ArchiveFileName" />
+    /// Legacy archive logic that moves the active file to the archive file path
+    /// specified by <see cref="FileTarget.ArchiveFileName" />.
     /// </summary>
     /// <remarks>
-    /// Kept mostly for legacy reasons, because archive operation can fail because of file-locks by other applications (or by multi-process logging).
+    /// This archive logic is retained for compatibility and applications
+    /// that want to keep a fixed <see cref="FileTarget.FileName" />.
+    /// Legacy does not mean deprecated.
     ///
-    /// Avoid using <see cref="FileTarget.ArchiveFileName"/> when possible, and instead rely on only using <see cref="FileTarget.FileName"/> and <see cref="FileTarget.ArchiveSuffixFormat"/>.
+    /// Moving files can introduce file-locking issues when other applications
+    /// access the log files (e.g. file viewers or background applications like
+    /// antivirus software), or when multiple processes write to the same files.
+    ///
+    /// For simpler archive handling with fewer file-locking issues,
+    /// use <see cref="FileTarget.FileName" /> with an NLog Layout such as ${shortdate},
+    /// without using <see cref="FileTarget.ArchiveFileName" />.
     /// </remarks>
     internal sealed class LegacyArchiveFileNameHandler : RollingArchiveFileHandler, IFileArchiveHandler
     {

@@ -221,9 +221,9 @@ namespace NLog.Layouts
         }
 
         /// <inheritdoc/>
-        internal override void PrecalculateBuilder(LogEventInfo logEvent, StringBuilder? target)
+        internal override void PrecalculateBuilder(LogEventInfo logEvent, StringBuilder? resultBuilder)
         {
-            PrecalculateInnerLayout(logEvent, target);
+            PrecalculateInnerLayout(logEvent, resultBuilder);
         }
 
         /// <summary>
@@ -237,12 +237,12 @@ namespace NLog.Layouts
             return new Layout<T>(layoutMethod, options);
         }
 
-        private void PrecalculateInnerLayout(LogEventInfo logEvent, StringBuilder? target)
+        private void PrecalculateInnerLayout(LogEventInfo logEvent, StringBuilder? stringBuilder)
         {
             if (IsFixed || (_layoutValue.ThreadAgnostic && !_layoutValue.ThreadAgnosticImmutable))
                 return;
 
-            var objectValue = RenderObjectValue(logEvent, target);
+            var objectValue = RenderObjectValue(logEvent, stringBuilder);
             logEvent.AddCachedLayoutValue(this, objectValue);
         }
 

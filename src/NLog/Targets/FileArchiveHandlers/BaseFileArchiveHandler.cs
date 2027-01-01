@@ -382,6 +382,18 @@ namespace NLog.Targets.FileArchiveHandlers
             }
         }
 
+        /// <summary>
+        /// Generates a wildcard for finding archive files that match the specified log file.
+        /// </summary>
+        /// <remarks>
+        /// Archive cleanup uses a heuristic to identify archive files, by replacing the longest
+        /// sequence of non-letter characters containing at least one digit with a wildcard, while
+        /// retaining literal filename portions.
+        ///
+        /// This approach has inherent limitations and cannot reliably distinguish filenames from
+        /// different FileTargets that only differ by digits. Avoid using potentially overlapping
+        /// filenames and instead use clearly distinguishable filenames or separate sub-folders.
+        /// </remarks>
         private static string GetDeleteOldFileNameWildcard(string filepath)
         {
             var filename = Path.GetFileNameWithoutExtension(filepath) ?? string.Empty;

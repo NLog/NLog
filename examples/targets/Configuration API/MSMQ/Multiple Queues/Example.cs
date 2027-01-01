@@ -4,7 +4,7 @@ using NLog.Targets;
 
 namespace NLog
 {
-   class Example
+   static class Example
    {
       static void Main(string[] args)
       {

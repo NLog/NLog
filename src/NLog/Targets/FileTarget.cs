@@ -97,11 +97,21 @@ namespace NLog.Targets
         public bool CreateDirs { get; set; } = true;
 
         /// <summary>
-        /// Gets or sets a value indicating whether to delete old log file on startup.
+        /// Gets or sets a value indicating whether to delete old file before initial file open.
         /// </summary>
         /// <remarks>
         /// Default: <see langword="false"/> .
-        /// When current log-file exists, then it is deleted (and resetting sequence number)
+        ///
+        /// This option is intended for use with a single static <see cref="FileName"/>.
+        /// When enabled, an existing log file is deleted before it is opened for the first time.
+        ///
+        /// However, due to file-cache pruning, a file can be closed and subsequently reopened
+        /// during application lifetime, causing the deletion logic to be triggered again.
+        ///
+        /// The <see cref="OpenFileCacheSize"/> and <see cref="OpenFileCacheTimeout"/>
+        /// options control how long files remain open. Increasing
+        /// <see cref="OpenFileCacheSize"/> or disabling <see cref="OpenFileCacheTimeout"/>
+        /// can reduce the likelihood of files being reopened.
         /// </remarks>
         /// <docgen category='Output Options' order='50' />
         public bool DeleteOldFileOnStartup { get; set; }
@@ -295,17 +305,25 @@ namespace NLog.Targets
         FileArchivePeriod _archiveEvery;
 
         /// <summary>
-        /// Legacy archive logic where file-archive-logic moves active file to path specified by <see cref="ArchiveFileName"/>, and then recreates the active file.
+        /// Legacy archive logic that moves the active file to the archive path
+        /// specified by <see cref="ArchiveFileName" />, and then recreates the active file.
         ///
-        /// Use <see cref="ArchiveSuffixFormat"/> to control suffix format, instead of now obsolete token {#}
+        /// Use <see cref="ArchiveSuffixFormat"/> to control archive suffix formatting,
+        /// instead of the obsolete {#} token.
         /// </summary>
         /// <remarks>
-        /// Default: <see langword="null"/> .
-        /// Archive file-move operation only works if <see cref="FileName"/> is static in nature, and not rolling automatically because of ${date} or ${shortdate} .
+        /// Default: <see langword="null"/>.
         ///
-        /// Legacy archive file-move operation can fail because of file-locks, so file-archiving can stop working because of environment issues (Other applications locking files).
+        /// File-moving archive logic requires <see cref="FileName"/> to be static in
+        /// nature, and not automatically rolling because of ${date} or ${shortdate}.
         ///
-        /// Avoid using <see cref="ArchiveFileName"/> when possible, and instead rely on only using <see cref="FileName"/> and <see cref="ArchiveSuffixFormat"/>.
+        /// Moving files can introduce file-locking issues when other applications
+        /// access the log files (e.g. file viewers or background applications like
+        /// antivirus software), or when multiple processes write to the same files.
+        ///
+        /// For simpler archive handling without <c>File.Move</c> and the file-locking issues,
+        /// consider switching from <see cref="ArchiveFileName"/> to <see cref="FileName"/>
+        /// with an NLog Layout such as ${shortdate}.
         /// </remarks>
         /// <docgen category='Archival Options' order='50' />
         public Layout? ArchiveFileName
@@ -642,15 +660,15 @@ namespace NLog.Targets
 
             try
             {
-                using (var targetStream = _reusableBatchFileWriteStream.Allocate())
+                using (var resultStream = _reusableBatchFileWriteStream.Allocate())
                 {
-                    using (var targetBuilder = ReusableLayoutBuilder.Allocate())
-                    using (var targetBuffer = _reusableEncodingBuffer.Allocate())
+                    using (var resultBuilder = ReusableLayoutBuilder.Allocate())
+                    using (var resultBuffer = _reusableEncodingBuffer.Allocate())
                     {
-                        RenderFormattedMessageToStream(logEvent, targetBuilder.Result, targetBuffer.Result, targetStream.Result);
+                        RenderFormattedMessageToStream(logEvent, resultBuilder.Item, resultBuffer.Item, resultStream.Item);
                     }
 
-                    WriteBytesToFile(filename, logEvent, targetStream.Result);
+                    WriteBytesToFile(filename, logEvent, resultStream.Item);
                 }
             }
             catch (Exception ex)
@@ -697,7 +715,7 @@ namespace NLog.Targets
         {
             using (var reusableStream = _reusableBatchFileWriteStream.Allocate())
             {
-                var ms = reusableStream.Result ?? new MemoryStream();
+                var ms = reusableStream.Item ?? new MemoryStream();
 
                 int currentIndex = 0;
                 while (currentIndex < logEvents.Count)
@@ -720,13 +738,13 @@ namespace NLog.Targets
                 return _fixedFileName;
 
             var lastFileNameFromLayout = _lastFileNameFromLayout;
-            using (var targetBuilder = ReusableLayoutBuilder.Allocate())
+            using (var resultBuilder = ReusableLayoutBuilder.Allocate())
             {
-                FileName.Render(logEvent, targetBuilder.Result);
-                if (targetBuilder.Result.EqualTo(lastFileNameFromLayout))
+                FileName.Render(logEvent, resultBuilder.Item);
+                if (resultBuilder.Item.EqualTo(lastFileNameFromLayout))
                     return _lastFileNameFromLayout;
 
-                lastFileNameFromLayout = targetBuilder.Result.ToString();
+                lastFileNameFromLayout = resultBuilder.Item.ToString();
             }
             _lastFileNameFromLayout = lastFileNameFromLayout;
             return lastFileNameFromLayout;
@@ -738,13 +756,13 @@ namespace NLog.Targets
         {
             long maxBufferSize = BufferSize * 100L;   // Max Buffer Default = 30 KiloByte * 100 = 3 MegaByte
 
-            using (var targetStream = _reusableFileWriteStream.Allocate())
-            using (var targetBuilder = ReusableLayoutBuilder.Allocate())
-            using (var targetBuffer = _reusableEncodingBuffer.Allocate())
+            using (var resultStream = _reusableFileWriteStream.Allocate())
+            using (var resultBuilder = ReusableLayoutBuilder.Allocate())
+            using (var resultBuffer = _reusableEncodingBuffer.Allocate())
             {
-                var formatBuilder = targetBuilder.Result;
-                var transformBuffer = targetBuffer.Result;
-                var encodingStream = targetStream.Result;
+                var formatBuilder = resultBuilder.Item;
+                var transformBuffer = resultBuffer.Item;
+                var encodingStream = resultStream.Item;
 
                 for (int i = startIndex; i < logEvents.Count; ++i)
                 {
@@ -1323,14 +1341,14 @@ namespace NLog.Targets
                 return ArrayHelper.Empty<byte>();
             }
 
-            using (var targetBuilder = ReusableLayoutBuilder.Allocate())
-            using (var targetBuffer = _reusableEncodingBuffer.Allocate())
+            using (var resultBuilder = ReusableLayoutBuilder.Allocate())
+            using (var resultBuffer = _reusableEncodingBuffer.Allocate())
             {
-                layout.Render(LogEventInfo.CreateNullEvent(), targetBuilder.Result);
-                targetBuilder.Result.Append(LineEnding.NewLineCharacters);
-                using (MemoryStream ms = new MemoryStream(targetBuilder.Result.Length))
+                layout.Render(LogEventInfo.CreateNullEvent(), resultBuilder.Item);
+                resultBuilder.Item.Append(LineEnding.NewLineCharacters);
+                using (MemoryStream ms = new MemoryStream(resultBuilder.Item.Length))
                 {
-                    targetBuilder.Result.CopyToStream(ms, Encoding, targetBuffer.Result);
+                    resultBuilder.Item.CopyToStream(ms, Encoding, resultBuffer.Item);
                     return ms.ToArray();
                 }
             }
@@ -1528,7 +1546,7 @@ namespace NLog.Targets
             if (ArchiveFileName is null)
                 return new RollingArchiveFileHandler(this); // Updated dynamic sequence handling without file-move-logic
 
-            return new LegacyArchiveFileNameHandler(this);  // Legacy / unstable because file-move can fail because of file-locks from other applications
+            return new LegacyArchiveFileNameHandler(this);  // Legacy archive logic using File.Move, with potential file-locking issues
         }
     }
 }

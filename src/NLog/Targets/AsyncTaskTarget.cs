@@ -521,7 +521,7 @@ namespace NLog.Targets
 
                 using (var targetList = _reusableAsyncLogEventList.Allocate())
                 {
-                    var logEvents = targetList.Result;
+                    var logEvents = targetList.Item;
                     _requestQueue.DequeueBatch(BatchSize, logEvents);
 
                     if (logEvents.Count == 0)
