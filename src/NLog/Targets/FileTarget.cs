@@ -321,8 +321,8 @@ namespace NLog.Targets
         /// access the log files (e.g. file viewers or background applications like
         /// antivirus software), or when multiple processes write to the same files.
         ///
-        /// For simpler archive handling with fewer file-locking issues, consider
-        /// switching from <see cref="ArchiveFileName"/> to <see cref="FileName"/>
+        /// For simpler archive handling without <c>File.Move</c> and the file-locking issues,
+        /// consider switching from <see cref="ArchiveFileName"/> to <see cref="FileName"/>
         /// with an NLog Layout such as ${shortdate}.
         /// </remarks>
         /// <docgen category='Archival Options' order='50' />
