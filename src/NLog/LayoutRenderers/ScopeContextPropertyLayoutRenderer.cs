@@ -38,7 +38,6 @@ namespace NLog.LayoutRenderers
     using System.Text;
     using NLog.Config;
     using NLog.Internal;
-    using NLog.Layouts;
 
     /// <summary>
     /// Renders specified property-item from <see cref="ScopeContext"/>
@@ -50,10 +49,8 @@ namespace NLog.LayoutRenderers
     [LayoutRenderer("scopeproperty")]
     [LayoutRenderer("mdc")]
     [LayoutRenderer("mdlc")]
-    public sealed class ScopeContextPropertyLayoutRenderer : LayoutRenderer, IRawValuePrecalculate, IStringValueRenderer
+    public sealed class ScopeContextPropertyLayoutRenderer : LayoutRenderer, IRawValue, IStringValueRenderer
     {
-        private readonly Layout _rawValueCacheKey = new ScopeContextPropertyRawValueLayout();
-
         /// <summary>
         /// Gets or sets the name of the item.
         /// </summary>
@@ -88,22 +85,20 @@ namespace NLog.LayoutRenderers
         /// <inheritdoc/>
         protected override void Append(StringBuilder builder, LogEventInfo logEvent)
         {
-            var value = GetValue(logEvent);
+            var value = GetValue();
             AppendFormattedValue(builder, logEvent, value, Format, Culture);
         }
 
         bool IRawValue.TryGetRawValue(LogEventInfo logEvent, out object? value)
         {
-            if (!CanCaptureRawValue())
+            // Format / Culture require upfront string-conversion, so raw-value is not predictable.
+            if (Format != null || !CultureInfo.InvariantCulture.Equals(Culture))
             {
                 value = null;
                 return false;
             }
 
-            if (TryGetCachedRawValue(logEvent, out value))
-                return true;
-
-            value = LookupScopeProperty();
+            value = GetValue();
             if (IsSimpleRawValue(value))
                 return true;
 
@@ -111,55 +106,21 @@ namespace NLog.LayoutRenderers
             return false;
         }
 
-        bool IRawValuePrecalculate.TryPrecalculateRawValue(LogEventInfo logEvent)
-        {
-            if (!CanCaptureRawValue())
-                return false;
-
-            if (TryGetCachedRawValue(logEvent, out _))
-                return true;
-
-            var value = LookupScopeProperty();
-            if (!IsSimpleRawValue(value))
-                return false;
-
-            logEvent.AddCachedLayoutValue(_rawValueCacheKey, value);
-            return true;
-        }
-
         string? IStringValueRenderer.GetFormattedString(LogEventInfo logEvent)
         {
             if (!MessageTemplates.ValueFormatter.FormatAsJson.Equals(Format))
             {
-                var value = GetValue(logEvent);
+                var value = GetValue();
                 var stringValue = FormatHelper.TryFormatToString(value, Format, GetFormatProvider(logEvent, Culture));
                 return stringValue;
             }
             return null;
         }
 
-        private object? GetValue(LogEventInfo logEvent)
-        {
-            if (TryGetCachedRawValue(logEvent, out var cachedRawValue))
-                return cachedRawValue;
-
-            return LookupScopeProperty();
-        }
-
-        private object? LookupScopeProperty()
+        private object? GetValue()
         {
             ScopeContext.TryGetProperty(Item, out var value);
             return value;
-        }
-
-        private bool TryGetCachedRawValue(LogEventInfo logEvent, out object? value)
-        {
-            return logEvent.TryGetCachedLayoutValue(_rawValueCacheKey, out value);
-        }
-
-        private bool CanCaptureRawValue()
-        {
-            return Format is null && CultureInfo.InvariantCulture.Equals(Culture);
         }
 
         private static bool IsSimpleRawValue(object? value)
@@ -168,6 +129,7 @@ namespace NLog.LayoutRenderers
                 return false;
 
             // Only known immutable simple types. Custom structs can hold mutable references.
+            // Strings already render without conversion; keep them on the text path.
             switch (Convert.GetTypeCode(value))
             {
                 case TypeCode.Boolean:
@@ -188,11 +150,6 @@ namespace NLog.LayoutRenderers
                 default:
                     return value is Guid || value is TimeSpan || value is DateTimeOffset;
             }
-        }
-
-        private sealed class ScopeContextPropertyRawValueLayout : Layout
-        {
-            protected override string GetFormattedMessage(LogEventInfo logEvent) => string.Empty;
         }
     }
 }

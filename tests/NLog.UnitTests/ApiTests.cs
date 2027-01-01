@@ -181,7 +181,10 @@ namespace NLog.UnitTests
                 {
                     var threadAgnosticAttribute = type.GetCustomAttribute<ThreadAgnosticAttribute>();
                     // ScopeContext is ambient, so the renderer cannot be ThreadAgnostic.
-                    // IRawValuePrecalculate captures immutable raw values during Layout.Precalculate.
+                    // SimpleLayout captures immutable raw values during Layout.Precalculate.
+                    if (typeof(NLog.LayoutRenderers.ScopeContextPropertyLayoutRenderer).Equals(type) && threadAgnosticAttribute is null)
+                        continue;
+                    // ObjectPath extraction can mutate, so IRawValuePrecalculate captures immutable raw values.
                     if (typeof(NLog.Internal.IRawValuePrecalculate).IsAssignableFrom(type) && threadAgnosticAttribute is null)
                         continue;
 

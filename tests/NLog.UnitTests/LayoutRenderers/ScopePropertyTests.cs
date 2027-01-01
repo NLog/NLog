@@ -281,7 +281,34 @@ namespace NLog.UnitTests.LayoutRenderers
             Assert.Equal(requestId.ToString(), layout.Render(logEvent));
             Assert.True(layout.TryGetRawValue(logEvent, out var rawValue));
             Assert.Equal(requestId, rawValue);
-            Assert.False(logEvent.TryGetCachedLayoutValue(layout, out _));
+            Assert.True(logEvent.TryGetCachedLayoutValue(layout, out var cachedValue));
+            Assert.Equal(requestId, cachedValue);
+        }
+
+        [Fact]
+        public void ScopePropertyRawValue_Precalculate_DateTime_ShouldRenderInvariantAfterScopeDispose()
+        {
+            Layout layout = "${scopeproperty:item=Timestamp}";
+            var logEvent = LogEventInfo.CreateNullEvent();
+            var timestamp = new DateTime(2026, 12, 29, 15, 6, 0, DateTimeKind.Utc);
+            var originalCulture = CultureInfo.CurrentCulture;
+
+            using (ScopeContext.PushProperty("Timestamp", timestamp))
+            {
+                layout.Precalculate(logEvent);
+            }
+
+            try
+            {
+                CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
+                Assert.Equal(timestamp.ToString(CultureInfo.InvariantCulture), layout.Render(logEvent));
+                Assert.True(layout.TryGetRawValue(logEvent, out var rawValue));
+                Assert.Equal(timestamp, rawValue);
+            }
+            finally
+            {
+                CultureInfo.CurrentCulture = originalCulture;
+            }
         }
 
         private static void AssertRawScopePropertyValue(string itemName, object expectedRawValue, string expectedRenderedValue)
