@@ -295,17 +295,25 @@ namespace NLog.Targets
         FileArchivePeriod _archiveEvery;
 
         /// <summary>
-        /// Legacy archive logic where file-archive-logic moves active file to path specified by <see cref="ArchiveFileName"/>, and then recreates the active file.
+        /// Legacy archive logic that moves the active file to the archive path
+        /// specified by <see cref="ArchiveFileName" />, and then recreates the active file.
         ///
-        /// Use <see cref="ArchiveSuffixFormat"/> to control suffix format, instead of now obsolete token {#}
+        /// Use <see cref="ArchiveSuffixFormat"/> to control archive suffix formatting,
+        /// instead of the obsolete {#} token.
         /// </summary>
         /// <remarks>
-        /// Default: <see langword="null"/> .
-        /// Archive file-move operation only works if <see cref="FileName"/> is static in nature, and not rolling automatically because of ${date} or ${shortdate} .
+        /// Default: <see langword="null"/>.
         ///
-        /// Legacy archive file-move operation can fail because of file-locks, so file-archiving can stop working because of environment issues (Other applications locking files).
+        /// File-moving archive logic requires <see cref="FileName"/> to be static in
+        /// nature, and not automatically rolling because of ${date} or ${shortdate}.
         ///
-        /// Avoid using <see cref="ArchiveFileName"/> when possible, and instead rely on only using <see cref="FileName"/> and <see cref="ArchiveSuffixFormat"/>.
+        /// Moving files can introduce file-locking issues when other applications
+        /// access the log files (e.g. file viewers or background applications like
+        /// antivirus software), or when multiple processes write to the same files.
+        ///
+        /// For simpler archive handling with fewer file-locking issues, consider
+        /// switching from <see cref="ArchiveFileName"/> to <see cref="FileName"/>
+        /// with an NLog Layout such as ${shortdate}.
         /// </remarks>
         /// <docgen category='Archival Options' order='50' />
         public Layout? ArchiveFileName
@@ -1528,7 +1536,7 @@ namespace NLog.Targets
             if (ArchiveFileName is null)
                 return new RollingArchiveFileHandler(this); // Updated dynamic sequence handling without file-move-logic
 
-            return new LegacyArchiveFileNameHandler(this);  // Legacy / unstable because file-move can fail because of file-locks from other applications
+            return new LegacyArchiveFileNameHandler(this);  // Legacy archive logic using File.Move, with potential file-locking issues
         }
     }
 }
