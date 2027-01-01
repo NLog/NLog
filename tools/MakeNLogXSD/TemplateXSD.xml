@@ -305,6 +305,14 @@
     </xs:complexContent>
   </xs:complexType>
 
+  <!-- Remove the inherited target sequence so FilteringWrapper can declare
+       its filter and wrapped target together in any order. -->
+  <xs:complexType name="FilteringWrapperBase" abstract="true">
+    <xs:complexContent>
+      <xs:restriction base="WrapperTargetBase" />
+    </xs:complexContent>
+  </xs:complexType>
+
   <xs:complexType name="CompoundTargetBase" abstract="true">
     <xs:complexContent>
       <xs:extension base="Target">
