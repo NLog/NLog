@@ -1,0 +1,37 @@
+<Solution>
+  <Folder Name="/Packages/">
+    <Project Path="../tests/NLog.RegEx.Tests/NLog.RegEx.Tests.csproj" />
+    <Project Path="../tests/NLog.Targets.AtomicFile.Tests/NLog.Targets.AtomicFile.Tests.csproj" />
+    <Project Path="../tests/NLog.Targets.GZipFile.Tests/NLog.Targets.GZipFile.Tests.csproj" />
+    <Project Path="NLog.OutputDebugString/NLog.OutputDebugString.csproj" />
+    <Project Path="NLog.RegEx/NLog.RegEx.csproj" />
+    <Project Path="NLog.Targets.AtomicFile/NLog.Targets.AtomicFile.csproj" />
+    <Project Path="NLog.Targets.GZipFile/NLog.Targets.GZipFile.csproj" />
+    <Project Path="NLog.WindowsEventLog/NLog.WindowsEventLog.csproj" />
+  </Folder>
+  <Folder Name="/Solution Items/">
+    <File Path="../.coderabbit.yaml" />
+    <File Path="../.editorconfig" />
+    <File Path="../.gitattributes" />
+    <File Path="../.github/dependabot.yml" />
+    <File Path="../.gitignore" />
+    <File Path="../appveyor.yml" />
+    <File Path="../build.ps1" />
+    <File Path="../CHANGELOG.md" />
+    <File Path="../CONTRIBUTING.md" />
+    <File Path="../README.md" />
+    <File Path="../run-tests.ps1" />
+    <File Path="../SECURITY.md" />
+    <File Path="../Test-XmlFile.ps1" />
+    <File Path="NLog.proj" />
+  </Folder>
+  <Folder Name="/TestAssets/">
+    <Project Path="../tests/ManuallyLoadedExtension/ManuallyLoadedExtension.csproj" />
+    <Project Path="../tests/NLog.Benchmarks/NLog.Benchmarks.csproj" />
+    <Project Path="../tests/NLogAutoLoadExtension/NLogAutoLoadExtension.csproj" />
+    <Project Path="../tests/SampleExtensions/SampleExtensions.csproj" />
+    <Project Path="../tests/TestTrimPublish/TestTrimPublish.csproj" />
+  </Folder>
+  <Project Path="../tests/NLog.UnitTests/NLog.UnitTests.csproj" />
+  <Project Path="NLog/NLog.csproj" />
+</Solution>
