@@ -40,12 +40,12 @@ namespace NLog.MessageTemplates
 #if !NETFRAMEWORK
         readonly
 #endif
-        struct Hole
+        struct PlaceHolder
     {
         /// <summary>
         /// Constructor
         /// </summary>
-        public Hole(string name, string? format, CaptureType captureType, short parameterIndex, short alignment)
+        public PlaceHolder(string name, string? format, CaptureType captureType, short parameterIndex, short alignment)
         {
             Name = name;
             Format = format;
