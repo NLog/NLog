@@ -35,7 +35,6 @@ namespace NLog
 {
     using System;
     using System.Collections.Generic;
-    using NLog.Config;
     using NLog.Internal;
 
     /// <summary>
@@ -80,7 +79,7 @@ namespace NLog
         /// </summary>
         /// <param name="item">Item name.</param>
         /// <returns>The value of <paramref name="item"/>, if defined; otherwise <see cref="String.Empty"/>.</returns>
-        /// <remarks>If the value isn't a <see cref="string"/> already, this call locks the <see cref="LogFactory"/> for reading the <see cref="LoggingConfiguration.DefaultCultureInfo"/> needed for converting to <see cref="string"/>. </remarks>
+        /// <remarks><see cref="GetObject(string)"/> returns the raw object value without implicit conversion to string.</remarks>
         public static string Get(string item)
         {
             Guard.ThrowIfNull(item);
@@ -93,7 +92,7 @@ namespace NLog
         /// <param name="item">Item name.</param>
         /// <param name="formatProvider"><see cref="IFormatProvider"/> to use when converting the item's value to a string.</param>
         /// <returns>The value of <paramref name="item"/> as a string, if defined; otherwise <see cref="String.Empty"/>.</returns>
-        /// <remarks>If <paramref name="formatProvider"/> is <c>null</c> and the value isn't a <see cref="string"/> already, this call locks the <see cref="LogFactory"/> for reading the <see cref="LoggingConfiguration.DefaultCultureInfo"/> needed for converting to <see cref="string"/>. </remarks>
+        /// <remarks><see cref="GetObject(string)"/> returns the raw object value without implicit conversion to string.</remarks>
         public static string Get(string item, IFormatProvider? formatProvider)
         {
             Guard.ThrowIfNull(item);
