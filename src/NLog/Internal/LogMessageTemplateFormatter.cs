@@ -84,8 +84,8 @@ namespace NLog.Internal
             if (_singleTargetOnly)
             {
                 // Perform quick check for valid message template parameter names (No support for rewind if mixed message-template)
-                TemplateEnumerator holeEnumerator = new TemplateEnumerator(logEvent.Message);
-                if (!holeEnumerator.MoveNext() || holeEnumerator.MaybePositionalTemplate)
+                TemplateEnumerator templateEnumerator = new TemplateEnumerator(logEvent.Message);
+                if (!templateEnumerator.MoveNext() || templateEnumerator.MaybePositionalTemplate)
                 {
                     return false;   // Skip allocation of PropertiesDictionary
                 }
@@ -132,9 +132,9 @@ namespace NLog.Internal
         /// </summary>
         /// <param name="template">The template.</param>
         /// <param name="formatProvider">Culture.</param>
-        /// <param name="parameters">Parameters for the holes.</param>
+        /// <param name="parameters">Parameters for the placeholders.</param>
         /// <param name="sb">The String Builder destination.</param>
-        /// <param name="messageTemplateParameters">Parameters for the holes.</param>
+        /// <param name="messageTemplateParameters">Parameters for the placeholders.</param>
         private void Render(string template, IFormatProvider? formatProvider, object?[] parameters, StringBuilder sb, out IList<MessageTemplateParameter>? messageTemplateParameters)
         {
             messageTemplateParameters = null;
@@ -149,8 +149,8 @@ namespace NLog.Internal
 
             // Handle message-template-format or string-format or mixed-format
             int pos = 0;
-            int holeIndex = 0;
-            int holeStartPosition = 0;
+            int placeHolderIndex = 0;
+            int placeHolderStartPos = 0;
             int originalLength = sb.Length;
 
             do
@@ -165,38 +165,38 @@ namespace NLog.Internal
                 }
 
                 pos += literal.Skip;
-                var hole = templateEnumerator.CurrentHole;
-                if (hole.Alignment != 0)
-                    holeStartPosition = sb.Length;
-                if (hole.Index != -1 && messageTemplateParameters is null)
+                var placeHolder = templateEnumerator.CurrentHole;
+                if (placeHolder.Alignment != 0)
+                    placeHolderStartPos = sb.Length;
+                if (placeHolder.Index != -1 && messageTemplateParameters is null)
                 {
-                    holeIndex++;
-                    RenderHolePositional(sb, hole, formatProvider, parameters[hole.Index]);
+                    placeHolderIndex++;
+                    RenderPositionalPlaceHolderValue(sb, placeHolder, formatProvider, parameters[placeHolder.Index]);
                 }
                 else
                 {
-                    var holeParameter = parameters[holeIndex];
+                    var placeHolderValue = parameters[placeHolderIndex];
                     if (messageTemplateParameters is null)
                     {
                         messageTemplateParameters = new MessageTemplateParameter[parameters.Length];
-                        if (holeIndex != 0)
+                        if (placeHolderIndex != 0)
                         {
                             // rewind and try again
                             templateEnumerator = new TemplateEnumerator(template);
                             sb.Length = originalLength;
-                            holeIndex = 0;
+                            placeHolderIndex = 0;
                             pos = 0;
                             continue;
                         }
                     }
-                    messageTemplateParameters[holeIndex++] = new MessageTemplateParameter(hole.Name, holeParameter, hole.Format, hole.CaptureType);
-                    RenderHole(sb, hole, formatProvider, holeParameter);
+                    messageTemplateParameters[placeHolderIndex++] = new MessageTemplateParameter(placeHolder.Name, placeHolderValue, placeHolder.Format, placeHolder.CaptureType);
+                    RenderPlaceHolderValue(sb, placeHolder, formatProvider, placeHolderValue);
                 }
-                if (hole.Alignment != 0)
-                    RenderPadding(sb, hole.Alignment, holeStartPosition);
+                if (placeHolder.Alignment != 0)
+                    RenderPadding(sb, placeHolder.Alignment, placeHolderStartPos);
             } while (templateEnumerator.MoveNext());
 
-            messageTemplateParameters = VerifyMessageTemplateParameters(messageTemplateParameters, holeIndex);
+            messageTemplateParameters = VerifyMessageTemplateParameters(messageTemplateParameters, placeHolderIndex);
         }
 
 #if NETSTANDARD2_1_OR_GREATER || NET
@@ -211,8 +211,8 @@ namespace NLog.Internal
 
                 string template = templateEnumerator.Template;
                 int pos = 0;
-                int holeStartPosition = 0;
-                int holeIndex = 0;
+                int placeHolderStartPos = 0;
+                int placeHolderIndex = 0;
 
                 do
                 {
@@ -226,49 +226,49 @@ namespace NLog.Internal
                     }
 
                     pos += literal.Skip;
-                    var hole = templateEnumerator.CurrentHole;
+                    var placeHolder = templateEnumerator.CurrentHole;
 
-                    if (hole.Alignment != 0)
-                        holeStartPosition = sb.Length;
-                    if (hole.Index != -1 && messageTemplateParameters is null)
+                    if (placeHolder.Alignment != 0)
+                        placeHolderStartPos = sb.Length;
+                    if (placeHolder.Index != -1 && messageTemplateParameters is null)
                     {
-                        holeIndex++;
-                        RenderHolePositional(sb, hole, formatProvider, parameters[hole.Index]);
+                        placeHolderIndex++;
+                        RenderPositionalPlaceHolderValue(sb, placeHolder, formatProvider, parameters[placeHolder.Index]);
                     }
                     else
                     {
-                        var holeParameter = parameters[holeIndex];
+                        var placeHolderValue = parameters[placeHolderIndex];
                         if (messageTemplateParameters is null)
                         {
                             messageTemplateParameters = new MessageTemplateParameter[parameters.Length];
-                            if (holeIndex != 0)
+                            if (placeHolderIndex != 0)
                             {
                                 // rewind and try again
                                 templateEnumerator = new TemplateEnumerator(template);
                                 sb.ClearBuilder();
-                                holeIndex = 0;
+                                placeHolderIndex = 0;
                                 pos = 0;
                                 continue;
                             }
                         }
-                        messageTemplateParameters[holeIndex++] = new MessageTemplateParameter(hole.Name, holeParameter, hole.Format, hole.CaptureType);
-                        RenderHole(sb, hole, formatProvider, holeParameter);
+                        messageTemplateParameters[placeHolderIndex++] = new MessageTemplateParameter(placeHolder.Name, placeHolderValue, placeHolder.Format, placeHolder.CaptureType);
+                        RenderPlaceHolderValue(sb, placeHolder, formatProvider, placeHolderValue);
                     }
-                    if (hole.Alignment != 0)
-                        RenderPadding(sb, hole.Alignment, holeStartPosition);
+                    if (placeHolder.Alignment != 0)
+                        RenderPadding(sb, placeHolder.Alignment, placeHolderStartPos);
                 } while (templateEnumerator.MoveNext());
 
-                messageTemplateParameters = VerifyMessageTemplateParameters(messageTemplateParameters, holeIndex);
+                messageTemplateParameters = VerifyMessageTemplateParameters(messageTemplateParameters, placeHolderIndex);
                 return sb.ToString();
             }
         }
 #endif
 
-        private static IList<MessageTemplateParameter>? VerifyMessageTemplateParameters(IList<MessageTemplateParameter>? messageTemplateParameters, int holeIndex)
+        private static IList<MessageTemplateParameter>? VerifyMessageTemplateParameters(IList<MessageTemplateParameter>? messageTemplateParameters, int placeHolderIndex)
         {
-            if (messageTemplateParameters != null && holeIndex != messageTemplateParameters.Count)
+            if (messageTemplateParameters != null && placeHolderIndex != messageTemplateParameters.Count)
             {
-                var truncateParameters = new MessageTemplateParameter[holeIndex];
+                var truncateParameters = new MessageTemplateParameter[placeHolderIndex];
                 for (int i = 0; i < truncateParameters.Length; ++i)
                     truncateParameters[i] = messageTemplateParameters[i];
                 messageTemplateParameters = truncateParameters;
@@ -277,29 +277,29 @@ namespace NLog.Internal
             return messageTemplateParameters;
         }
 
-        private void RenderHolePositional(StringBuilder sb, in Hole hole, IFormatProvider? formatProvider, object? value)
+        private void RenderPositionalPlaceHolderValue(StringBuilder sb, in PlaceHolder placeHolder, IFormatProvider? formatProvider, object? value)
         {
-            if (hole.CaptureType == CaptureType.Serialize || (value is null && hole.CaptureType != CaptureType.Stringify))
+            if (placeHolder.CaptureType == CaptureType.Serialize || (value is null && placeHolder.CaptureType != CaptureType.Stringify))
             {
-                RenderHole(sb, hole.CaptureType, hole.Format, formatProvider, value);
+                RenderParameterValue(sb, placeHolder.CaptureType, placeHolder.Format, formatProvider, value);
             }
             else
             {
-                ValueFormatter.FormatValue(value, hole.Format, CaptureType.Stringify, formatProvider, sb);
+                ValueFormatter.FormatValue(value, placeHolder.Format, CaptureType.Stringify, formatProvider, sb);
             }
         }
 
-        private void RenderHole(StringBuilder sb, in Hole hole, IFormatProvider? formatProvider, object? value)
+        private void RenderPlaceHolderValue(StringBuilder sb, in PlaceHolder placeHolder, IFormatProvider? formatProvider, object? value)
         {
-            RenderHole(sb, hole.CaptureType, hole.Format, formatProvider, value);
+            RenderParameterValue(sb, placeHolder.CaptureType, placeHolder.Format, formatProvider, value);
         }
 
-        private void RenderHole(StringBuilder sb, CaptureType captureType, string? holeFormat, IFormatProvider? formatProvider, object? value)
+        private void RenderParameterValue(StringBuilder sb, CaptureType captureType, string? format, IFormatProvider? formatProvider, object? value)
         {
             if (captureType == CaptureType.Stringify)
             {
                 sb.Append('"');
-                ValueFormatter.FormatValue(value, holeFormat, captureType, formatProvider, sb);
+                ValueFormatter.FormatValue(value, format, captureType, formatProvider, sb);
                 sb.Append('"');
             }
             else if (value is null)
@@ -308,26 +308,26 @@ namespace NLog.Internal
             }
             else
             {
-                ValueFormatter.FormatValue(value, holeFormat, captureType, formatProvider, sb);
+                ValueFormatter.FormatValue(value, format, captureType, formatProvider, sb);
             }
         }
 
-        private static void RenderPadding(StringBuilder sb, int holeAlignment, int holeStartPosition)
+        private static void RenderPadding(StringBuilder sb, int placeHolderAlignment, int placeHolderStartPos)
         {
-            int holeWidth = sb.Length - holeStartPosition;
-            int holePadding = Math.Abs(holeAlignment) - holeWidth;
-            if (holePadding > 0)
+            int placeHolderWidth = sb.Length - placeHolderStartPos;
+            int placeHolderPadding = Math.Abs(placeHolderAlignment) - placeHolderWidth;
+            if (placeHolderPadding > 0)
             {
-                if (holeAlignment < 0 || holeWidth == 0)
+                if (placeHolderAlignment < 0 || placeHolderWidth == 0)
                 {
-                    sb.Append(' ', holePadding);
+                    sb.Append(' ', placeHolderPadding);
                 }
                 else
                 {
-                    string holeFormatVaue = sb.ToString(holeStartPosition, holeWidth);
-                    sb.Length = holeStartPosition;
-                    sb.Append(' ', holePadding);
-                    sb.Append(holeFormatVaue);
+                    string placeHolderFormatValue = sb.ToString(placeHolderStartPos, placeHolderWidth);
+                    sb.Length = placeHolderStartPos;
+                    sb.Append(' ', placeHolderPadding);
+                    sb.Append(placeHolderFormatValue);
                 }
             }
         }

@@ -34,7 +34,7 @@
 namespace NLog.MessageTemplates
 {
     /// <summary>
-    /// The type of the captured hole
+    /// Type of capture for the parameter value from message template.
     /// </summary>
     public enum CaptureType : byte
     {
@@ -43,15 +43,15 @@ namespace NLog.MessageTemplates
         /// </summary>
         Unknown,
         /// <summary>
-        /// normal {x}
+        /// {x} - Normal formatting of the parameter value
         /// </summary>
         Normal,
         /// <summary>
-        ///  Serialize operator {@x} (aka destructure)
+        /// {@x} - Serialize the parameter value and its properties (aka destructure).
         /// </summary>
         Serialize,
         /// <summary>
-        /// stringification operator {$x}
+        /// {$x} - stringification of the parameter value.
         /// </summary>
         Stringify,
     }

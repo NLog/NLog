@@ -43,7 +43,7 @@ namespace NLog.MessageTemplates
     /// </summary>
     internal struct TemplateEnumerator
     {
-        private static readonly char[] HoleDelimiters = { '}', ':', ',' };
+        private static readonly char[] PlaceHolderDelimiters = { '}', ':', ',' };
         private static readonly char[] TextDelimiters = { '{', '}' };
 
         private readonly string _template;
@@ -51,7 +51,7 @@ namespace NLog.MessageTemplates
         private int _position;
         private int _literalLength;
         private Literal _currentLiteral;
-        private Hole _currentHole;
+        private PlaceHolder _currentHole;
         private const short Zero = 0;
 
         /// <summary>
@@ -65,7 +65,7 @@ namespace NLog.MessageTemplates
             _template = Guard.ThrowIfNull(template);
             _length = _template.Length;
             _currentLiteral = default(Literal);
-            _currentHole = default(Hole);
+            _currentHole = default(PlaceHolder);
             _position = 0;
             _literalLength = 0;
         }
@@ -79,7 +79,7 @@ namespace NLog.MessageTemplates
         public readonly bool HasCurrentHole => _currentLiteral.Skip != Zero;
 
         /// <summary>Gets the placeholder information for the current element. Only valid when <see cref="HasCurrentHole"/> is true.</summary>
-        public readonly Hole CurrentHole => _currentHole;
+        public readonly PlaceHolder CurrentHole => _currentHole;
 
         /// <summary>Returns true when the current element might be part of a positional template (e.g. "{0}").</summary>
         public readonly bool MaybePositionalTemplate => _currentLiteral.Skip != Zero && _currentHole.Index != -1 && _currentHole.CaptureType == CaptureType.Normal;
@@ -92,11 +92,11 @@ namespace NLog.MessageTemplates
             _position = 0;
             _literalLength = 0;
             _currentLiteral = default(Literal);
-            _currentHole = default(Hole);
+            _currentHole = default(PlaceHolder);
         }
 
         /// <summary>
-        /// Moves to the next literal/hole in the template
+        /// Moves to the next literal/placeholder in the template
         /// </summary>
         /// <returns>Found new element [true/false]</returns>
         public bool MoveNext()
@@ -135,7 +135,7 @@ namespace NLog.MessageTemplates
         private void AddLiteral()
         {
             _currentLiteral = new Literal(_literalLength, Zero);
-            _currentHole = default(Hole);
+            _currentHole = default(PlaceHolder);
             _literalLength = 0;
         }
 
@@ -167,14 +167,14 @@ namespace NLog.MessageTemplates
                     return;
                 case '@':
                     Skip('@');
-                    ParseHole(CaptureType.Serialize);
+                    ParsePlaceHolder(CaptureType.Serialize);
                     return;
                 case '$':
                     Skip('$');
-                    ParseHole(CaptureType.Stringify);
+                    ParsePlaceHolder(CaptureType.Stringify);
                     return;
                 default:
-                    ParseHole(CaptureType.Normal);
+                    ParsePlaceHolder(CaptureType.Normal);
                     return;
             }
         }
@@ -188,14 +188,14 @@ namespace NLog.MessageTemplates
             AddLiteral();
         }
 
-        private void ParseHole(CaptureType type)
+        private void ParsePlaceHolder(CaptureType type)
         {
             int literalOffset = -_position + (type == CaptureType.Normal ? 1 : 2); // Account for skipped '{', '{$' or '{@'
             string name = ParseName(out var parameterIndex, out var alignment, out var format);
             Skip('}');
 
             _currentLiteral = new Literal(_literalLength, _position + literalOffset);
-            _currentHole = new Hole(name, format, type, (short)parameterIndex, alignment);
+            _currentHole = new PlaceHolder(name, format, type, (short)parameterIndex, alignment);
             _literalLength = 0;
         }
 
@@ -212,7 +212,6 @@ namespace NLog.MessageTemplates
                 c = Peek();
                 if (c == '}' || c == ':' || c == ',')
                 {
-                    // Non-allocating positional hole-name-parsing
                     parameterIndex = parsedIndex;
                     ParseAlignmentAndFormat(c, out alignment, out format);
                     return ParameterIndexToString(parameterIndex);
@@ -229,9 +228,9 @@ namespace NLog.MessageTemplates
                 _position = start;
             }
 
-            string holeName = ReadUntil(HoleDelimiters);
+            string placeHolderName = ReadUntil(PlaceHolderDelimiters);
             ParseAlignmentAndFormat(Peek(), out alignment, out format);
-            return holeName;
+            return placeHolderName;
         }
 
         private void ParseAlignmentAndFormat(char c, out short alignment, out string? format)
@@ -268,7 +267,7 @@ namespace NLog.MessageTemplates
         }
 
         /// <summary>
-        /// Parse format after hole name/index. Handle the escaped { and } in the format. Don't read the last }
+        /// Parse format after placeHolder name/index. Handle the escaped { and } in the format. Don't read the last }
         /// </summary>
         /// <returns></returns>
         private string ParseFormat()
@@ -351,7 +350,7 @@ namespace NLog.MessageTemplates
 
         private void SkipSpaces()
         {
-            // Can be out of bounds, but never in correct use (inside a hole).
+            // Can be out of bounds, but never in correct use (inside a placeHolder).
             while (_template[_position] == ' ') _position++;
         }
 

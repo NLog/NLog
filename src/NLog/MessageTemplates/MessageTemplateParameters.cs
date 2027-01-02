@@ -65,7 +65,7 @@ namespace NLog.MessageTemplates
         public int Count => _parameters.Count;
 
         /// <summary>Indicates whether the template should be interpreted as positional
-        /// (all holes are numbers) or named.</summary>
+        /// (all placeholders are numbers) or named.</summary>
         public bool IsPositional { get; }
 
         /// <summary>
@@ -114,42 +114,42 @@ namespace NLog.MessageTemplates
 
             try
             {
-                short holeIndex = 0;
+                short placeHolderIndex = 0;
                 TemplateEnumerator templateEnumerator = new TemplateEnumerator(template);
                 while (templateEnumerator.MoveNext())
                 {
                     if (!templateEnumerator.HasCurrentHole)
                         continue;
 
-                    var hole = templateEnumerator.CurrentHole;
-                    if (hole.Index != -1 && isPositional)
+                    var placeHolder = templateEnumerator.CurrentHole;
+                    if (placeHolder.Index != -1 && isPositional)
                     {
-                        holeIndex = GetMaxHoleIndex(holeIndex, hole.Index);
-                        var value = GetHoleValueSafe(parameters, hole.Index, ref isValidTemplate);
-                        templateParameters.Add(new MessageTemplateParameter(hole.Name, value, hole.Format, hole.CaptureType));
+                        placeHolderIndex = GetMaxPlaceHolderIndex(placeHolderIndex, placeHolder.Index);
+                        var value = GetParameterValueSafe(parameters, placeHolder.Index, ref isValidTemplate);
+                        templateParameters.Add(new MessageTemplateParameter(placeHolder.Name, value, placeHolder.Format, placeHolder.CaptureType));
                     }
                     else
                     {
-                        if (holeIndex != 0 && isPositional)
+                        if (placeHolderIndex != 0 && isPositional)
                         {
                             // rewind and try again
                             isPositional = false;
                             templateEnumerator = new TemplateEnumerator(template);
-                            holeIndex = 0;
+                            placeHolderIndex = 0;
                             templateParameters.Clear();
                             continue;
                         }
 
                         isPositional = false;
-                        var value = GetHoleValueSafe(parameters, holeIndex, ref isValidTemplate);
-                        templateParameters.Add(new MessageTemplateParameter(hole.Name, value, hole.Format, hole.CaptureType));
-                        holeIndex++;
+                        var value = GetParameterValueSafe(parameters, placeHolderIndex, ref isValidTemplate);
+                        templateParameters.Add(new MessageTemplateParameter(placeHolder.Name, value, placeHolder.Format, placeHolder.CaptureType));
+                        placeHolderIndex++;
                     }
                 }
 
                 if (isPositional)
                 {
-                    if (templateParameters.Count < parameters.Length || holeIndex != parameters.Length)
+                    if (templateParameters.Count < parameters.Length || placeHolderIndex != parameters.Length)
                     {
                         isValidTemplate = false;
                     }
@@ -172,23 +172,23 @@ namespace NLog.MessageTemplates
             }
         }
 
-        private static short GetMaxHoleIndex(short maxHoleIndex, short holeIndex)
+        private static short GetMaxPlaceHolderIndex(short maxPlaceHolderIndex, short placeHolderIndex)
         {
-            if (maxHoleIndex == 0)
-                maxHoleIndex++;
-            if (maxHoleIndex <= holeIndex)
+            if (maxPlaceHolderIndex == 0)
+                maxPlaceHolderIndex++;
+            if (maxPlaceHolderIndex <= placeHolderIndex)
             {
-                maxHoleIndex = holeIndex;
-                maxHoleIndex++;
+                maxPlaceHolderIndex = placeHolderIndex;
+                maxPlaceHolderIndex++;
             }
-            return maxHoleIndex;
+            return maxPlaceHolderIndex;
         }
 
-        private static object? GetHoleValueSafe(object?[] parameters, short holeIndex, ref bool isValidTemplate)
+        private static object? GetParameterValueSafe(object?[] parameters, short placeHolderIndex, ref bool isValidTemplate)
         {
-            if (parameters.Length > holeIndex)
+            if (parameters.Length > placeHolderIndex)
             {
-                return parameters[holeIndex];
+                return parameters[placeHolderIndex];
             }
             isValidTemplate = false;
             return null;
